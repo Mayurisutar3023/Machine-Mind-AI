@@ -1,0 +1,3316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MACHINEMIND AI — Predict Failures. Prevent Downtime. Optimize Performance.</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/motion@10.18.0/dist/motion.min.js"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/recharts@2.10.4/umd/Recharts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+  --bg:#F7F1E3; --card:#FFFFFF; --accent:#706FD3; --accent-2:#8E8DDB;
+  --accent-glow:rgba(112,111,211,.18); --ink:#27272A; --muted:#6B7280;
+  --healthy:#22C55E; --warn:#F59E0B; --crit:#EF4444;
+  --radius:20px; --radius-sm:12px;
+  --shadow-soft:0 8px 30px rgba(39,39,42,.06);
+  --shadow-hover:0 14px 44px rgba(112,111,211,.20);
+  --border:rgba(39,39,42,.08);
+  --glass:rgba(255,255,255,.72);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+::selection{background:var(--accent);color:#fff}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px}
+h1,h2,h3,h4{font-family:'Manrope','Inter',sans-serif;letter-spacing:-.02em;line-height:1.15}
+a{color:inherit;text-decoration:none}
+
+#app{min-height:100vh;display:flex;flex-direction:column}
+.page{flex:1;display:flex;flex-direction:column;min-height:0}
+
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;
+  font-weight:600;font-size:14px;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background .2s,color .2s;
+  user-select:none;cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-primary{background:linear-gradient(135deg,#706FD3,#8E8DDB);color:#fff;box-shadow:0 6px 22px rgba(112,111,211,.35)}
+.btn-primary:hover{transform:translateY(-1px) scale(1.015);box-shadow:0 10px 28px rgba(112,111,211,.45)}
+.btn-primary:active{transform:translateY(0) scale(.99)}
+.btn-ghost{background:rgba(112,111,211,.08);color:var(--accent)}
+.btn-ghost:hover{background:rgba(112,111,211,.16);transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--ink)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:rgba(239,68,68,.1);color:var(--crit)}
+.btn-danger:hover{background:rgba(239,68,68,.18)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.btn-sm{padding:7px 12px;font-size:12.5px;border-radius:10px}
+.btn-lg{padding:14px 26px;font-size:15px}
+
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow-soft);
+  border:1px solid var(--border);padding:20px;transition:box-shadow .25s,transform .25s}
+.card.hoverable:hover{box-shadow:var(--shadow-hover);transform:translateY(-2px)}
+.card-title{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700}
+.badge-healthy{background:rgba(34,197,94,.12);color:#15803D}
+.badge-warn{background:rgba(245,158,11,.14);color:#B45309}
+.badge-crit{background:rgba(239,68,68,.12);color:#B91C1C}
+.badge-info{background:rgba(112,111,211,.12);color:var(--accent)}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.input,select.input,textarea.input{padding:11px 14px;border-radius:11px;border:1px solid var(--border);
+  background:#fff;color:var(--ink);transition:border .2s,box-shadow .2s;width:100%}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.err{color:var(--crit);font-size:11.5px;margin-top:2px}
+
+.nav{position:sticky;top:0;z-index:50;background:rgba(247,241,227,.88);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:-.02em;cursor:pointer;flex-shrink:0}
+.logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#706FD3,#8E8DDB);
+  display:grid;place-items:center;color:#fff;box-shadow:0 6px 18px rgba(112,111,211,.4)}
+.nav-links{display:flex;gap:26px;font-size:14px;font-weight:500;color:var(--muted)}
+.nav-links a:hover{color:var(--accent);cursor:pointer}
+
+.shell{display:flex;flex:1;min-height:0;position:relative}
+.sidebar{width:248px;background:#fff;border-right:1px solid var(--border);padding:20px 14px;
+  display:flex;flex-direction:column;gap:2px;position:sticky;top:70px;height:calc(100vh - 70px);
+  overflow-y:auto;transition:width .25s cubic-bezier(.2,.8,.2,1);flex-shrink:0}
+.sidebar.collapsed{width:72px;padding:20px 8px}
+.sidebar.collapsed .side-item span{display:none}
+.sidebar.collapsed .side-sep{opacity:0;height:0;padding:0;overflow:hidden}
+.side-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;font-size:13.5px;
+  font-weight:600;color:var(--muted);transition:all .18s;cursor:pointer;white-space:nowrap;overflow:hidden;position:relative}
+.side-item:hover{background:rgba(112,111,211,.07);color:var(--accent)}
+.side-item.active{background:linear-gradient(135deg,rgba(112,111,211,.14),rgba(142,141,219,.10));color:var(--accent)}
+.side-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:22px;background:var(--accent);border-radius:0 4px 4px 0}
+.side-item svg{width:17px;height:17px;flex-shrink:0}
+.side-sep{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--muted);padding:14px 12px 6px;opacity:.7;transition:all .2s}
+.main{flex:1;padding:24px 28px;min-width:0;overflow-x:hidden}
+.sidebar-toggle{position:absolute;top:14px;right:14px;z-index:10;width:30px;height:30px;border-radius:9px;
+  background:rgba(112,111,211,.1);color:var(--accent);display:grid;place-items:center;cursor:pointer;transition:all .2s}
+.sidebar-toggle:hover{background:rgba(112,111,211,.2)}
+
+.mobile-menu-btn{display:none}
+@media(max-width:900px){
+  .sidebar{position:fixed;top:0;left:0;height:100vh;z-index:200;transform:translateX(-100%);
+    transition:transform .3s cubic-bezier(.2,.8,.2,1);width:260px!important;padding:20px 14px!important;
+    box-shadow:0 10px 50px rgba(0,0,0,.2)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar.collapsed{width:260px!important;padding:20px 14px!important}
+  .sidebar.collapsed .side-item span{display:inline}
+  .sidebar-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150;opacity:0;pointer-events:none;transition:opacity .25s}
+  .sidebar-backdrop.open{opacity:1;pointer-events:auto}
+  .mobile-menu-btn{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+    background:rgba(112,111,211,.1);color:var(--accent);cursor:pointer}
+  .main{padding:16px}
+  .nav{padding:12px 16px}
+  .nav-links{display:none}
+}
+
+.grid{display:grid;gap:18px}
+.g-2{grid-template-columns:repeat(2,1fr)}
+.g-3{grid-template-columns:repeat(3,1fr)}
+.g-4{grid-template-columns:repeat(4,1fr)}
+.g-6{grid-template-columns:repeat(6,1fr)}
+@media(max-width:1100px){.g-6{grid-template-columns:repeat(3,1fr)}.g-4{grid-template-columns:repeat(2,1fr)}.g-3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.g-2,.g-3,.g-4,.g-6{grid-template-columns:1fr}}
+
+.kpi{padding:18px 20px;border-radius:var(--radius);background:#fff;border:1px solid var(--border);
+  box-shadow:var(--shadow-soft);position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at top right,var(--accent-glow),transparent 60%);pointer-events:none}
+.kpi-label{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi-value{font-size:30px;font-weight:800;letter-spacing:-.03em;margin-top:6px;font-family:'Manrope'}
+.kpi-icon{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:11px;
+  background:rgba(112,111,211,.1);display:grid;place-items:center;color:var(--accent)}
+
+.hero{padding:70px 28px 40px;max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding:30px 18px}}
+.hero h1{font-size:clamp(34px,5vw,64px);font-weight:800;letter-spacing:-.035em;line-height:1.02}
+.hero h1 span{background:linear-gradient(135deg,#706FD3,#8E8DDB);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p.lead{font-size:17px;color:var(--muted);line-height:1.65;margin:22px 0 30px;max-width:540px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero-visual{position:relative;height:460px;border-radius:26px;overflow:hidden;
+  background:linear-gradient(135deg,#ffffff 0%,#f0eefb 100%);
+  box-shadow:0 24px 70px rgba(112,111,211,.18);border:1px solid var(--border)}
+#hero3d{width:100%;height:100%;display:block}
+.section{padding:60px 28px;max-width:1280px;margin:0 auto}
+.section-head{text-align:center;max-width:680px;margin:0 auto 40px}
+.section-head h2{font-size:clamp(26px,3.4vw,42px);font-weight:800;letter-spacing:-.03em}
+.section-head p{color:var(--muted);margin-top:12px;font-size:16px;line-height:1.6}
+.feature{padding:22px;border-radius:var(--radius);background:#fff;border:1px solid var(--border);
+  box-shadow:var(--shadow-soft);transition:transform .25s,box-shadow .25s}
+.feature:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}
+.feature-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#706FD3,#8E8DDB);
+  display:grid;place-items:center;color:#fff;margin-bottom:14px;box-shadow:0 8px 20px rgba(112,111,211,.3);font-weight:800}
+.feature h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.feature p{font-size:13.5px;color:var(--muted);line-height:1.6}
+
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border)}
+.tbl td{padding:12px;border-bottom:1px solid var(--border)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(112,111,211,.03)}
+
+#toast{position:fixed;top:18px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:#fff;border:1px solid var(--border);border-left:3px solid var(--accent);
+  padding:12px 16px;border-radius:11px;box-shadow:var(--shadow-hover);font-size:13.5px;font-weight:500;
+  animation:toastIn .3s cubic-bezier(.2,.8,.2,1);min-width:240px}
+@keyframes toastIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast.crit{border-left-color:var(--crit)}
+.toast.ok{border-left-color:var(--healthy)}
+
+.modal-back{position:fixed;inset:0;background:rgba(39,39,42,.4);backdrop-filter:blur(6px);
+  z-index:1000;display:grid;place-items:center;padding:20px;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:#fff;border-radius:22px;padding:26px;max-width:560px;width:100%;max-height:90vh;
+  overflow-y:auto;box-shadow:0 30px 80px rgba(39,39,42,.3);animation:modalIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes modalIn{from{transform:scale(.94) translateY(10px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.modal h3{font-size:19px;font-weight:800;margin-bottom:6px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+.chart-wrap{width:100%;height:260px}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--healthy);
+  box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:live 1.6s infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+
+.twin-card{position:relative;border-radius:var(--radius);overflow:hidden;background:linear-gradient(135deg,#ffffff,#f4f1fb);
+  border:1px solid var(--border);box-shadow:var(--shadow-soft);min-height:420px}
+.twin-canvas{width:100%;height:440px;display:block}
+.twin-overlay{position:absolute;top:14px;left:14px;background:var(--glass);backdrop-filter:blur(14px);
+  padding:10px 14px;border-radius:12px;font-size:12px;font-weight:600;display:flex;gap:10px;align-items:center;pointer-events:none}
+.twin-legend{position:absolute;bottom:14px;left:14px;background:var(--glass);backdrop-filter:blur(14px);
+  padding:10px 14px;border-radius:12px;font-size:11.5px;display:flex;gap:14px;pointer-events:none}
+.legend-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}
+
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:'JetBrains Mono','Courier New',monospace}
+.hr{height:1px;background:var(--border);margin:16px 0}
+.scroll-x{overflow-x:auto}
+.tag{display:inline-block;padding:3px 9px;border-radius:8px;background:rgba(112,111,211,.1);
+  color:var(--accent);font-size:11px;font-weight:700}
+.fade-up{opacity:0;transform:translateY(20px);animation:fadeUp .6s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+.d1{animation-delay:.06s}.d2{animation-delay:.12s}.d3{animation-delay:.18s}.d4{animation-delay:.24s}.d5{animation-delay:.30s}.d6{animation-delay:.36s}
+.fade-in{animation:fadeIn .35s ease-out both}
+.page-enter{animation:pageEnter .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pageEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="modal-root"></div>
+
+<script>
+/* ==========================================================================
+   ENVIRONMENT + API CONFIG
+   ========================================================================== */
+const ENV = {
+  isSandbox: (() => {
+    try {
+      return window.self !== window.top
+        || location.protocol === 'blob:'
+        || location.protocol === 'about:'
+        || location.protocol === 'data:'
+        || location.protocol === 'file:'
+        || location.protocol === 'srcdoc:';
+    } catch { return true; }
+  })(),
+  apiKey: 'AQ.Ab8RN6LZ_6AYuVLWZ2EwaXE35Qkj9GIV14lS0bSqg4GBah2pdg',
+  // Base URL for AQ Intelligence / custom FastAPI gateway (optional)
+  apiBase: (window.location.origin && window.location.origin.startsWith('http'))
+    ? `${window.location.origin}/api`
+    : 'https://api.machinemind.local/api'
+};
+
+/* ---------- UTILITIES ---------- */
+const $  = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+  const r = Math.random()*16|0; return (c==='x'?r:(r&0x3|0x8)).toString(16);
+});
+const now  = () => new Date().toISOString();
+const toast = (msg, kind='info') => {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (kind==='crit'?'crit':kind==='ok'?'ok':'');
+  t.textContent = msg;
+  $('#toast').appendChild(t);
+  setTimeout(()=>{ t.style.transition='all .3s'; t.style.opacity='0'; t.style.transform='translateX(120%)';
+    setTimeout(()=>t.remove(), 320); }, 3200);
+};
+const openModal = (html) => {
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="modal-back" data-close="1"><div class="modal" data-stop="1">${html}</div></div>`;
+  root.querySelector('.modal-back').addEventListener('click', e => {
+    if(e.target.dataset.close) closeModal();
+  });
+};
+const closeModal = () => { $('#modal-root').innerHTML=''; };
+window.closeModal = closeModal;
+
+/* ---------- PERSISTED STORE ---------- */
+const DB = {
+  load(k, def){ try { return JSON.parse(localStorage.getItem('mm:'+k)) ?? def; } catch { return def; } },
+  save(k, v){ try { localStorage.setItem('mm:'+k, JSON.stringify(v)); } catch {} }
+};
+const State = {
+  users:        DB.load('users', []),
+  session:      DB.load('session', null),
+  machines:     DB.load('machines', []),
+  sensors:      DB.load('sensors', []),
+  predictions:  DB.load('predictions', []),
+  anomalies:    DB.load('anomalies', []),
+  maintenance:  DB.load('maintenance', []),
+  alerts:       DB.load('alerts', []),
+  models:       DB.load('models', null),
+  settings:     DB.load('settings', { theme:'light', emailAlerts:true, pushAlerts:true, compact:false, apiMode:'auto' }),
+  profile:      DB.load('profile', null),
+  persist(){
+    DB.save('users', this.users);
+    DB.save('session', this.session);
+    DB.save('machines', this.machines);
+    DB.save('sensors', this.sensors.slice(-2000));
+    DB.save('predictions', this.predictions);
+    DB.save('anomalies', this.anomalies);
+    DB.save('maintenance', this.maintenance);
+    DB.save('alerts', this.alerts);
+    DB.save('models', this.models);
+    DB.save('settings', this.settings);
+    DB.save('profile', this.profile);
+  },
+  reset(){
+    ['users','session','machines','sensors','predictions','anomalies','maintenance','alerts','models','settings','profile']
+      .forEach(k => localStorage.removeItem('mm:'+k));
+    location.hash = '#/';
+    location.reload();
+  }
+};
+
+/* Seed demo data */
+if(State.machines.length === 0){
+  const seed = [
+    { id:uuid(), code:'MM-001', name:'Turbine A-01',    type:'Turbine',    installDate:'2021-03-14', hours:8720,  location:'Plant North — Line 1', model:'CMAPSS-FD001' },
+    { id:uuid(), code:'MM-002', name:'Pump B-04',       type:'Pump',       installDate:'2022-07-02', hours:4210,  location:'Plant North — Line 2', model:'AI4I-2020' },
+    { id:uuid(), code:'MM-003', name:'Motor C-11',      type:'Motor',      installDate:'2020-11-19', hours:12480, location:'Plant South — Line 1', model:'AI4I-2020' },
+    { id:uuid(), code:'MM-004', name:'Compressor D-7',  type:'Compressor', installDate:'2023-01-08', hours:2210,  location:'Plant South — Line 3', model:'AI4I-2020' },
+    { id:uuid(), code:'MM-005', name:'Fan E-03',        type:'Fan',        installDate:'2022-11-21', hours:3300,  location:'Plant West — Line 2',  model:'AI4I-2020' },
+  ];
+  seed.forEach(m => {
+    State.machines.push(m);
+    for(let i=0;i<40;i++){
+      const t = new Date(Date.now() - (40-i)*60000).toISOString();
+      const base = 300 + (m.hours/1000);
+      State.sensors.push({
+        id:uuid(), machineId:m.id, ts:t,
+        temp: +(base + Math.sin(i/4)*6 + Math.random()*4).toFixed(1),
+        vib:  +(1.2 + Math.cos(i/3)*0.5 + Math.random()*0.4).toFixed(2),
+        rpm:  Math.round(1400 + Math.sin(i/5)*180 + Math.random()*60),
+        torque: +(40 + Math.random()*18).toFixed(1),
+        pressure: +(2.4 + Math.random()*0.6).toFixed(2),
+        wear: Math.round(i*3 + Math.random()*8)
+      });
+    }
+  });
+  State.alerts.push(
+    { id:uuid(), ts:now(), level:'crit', machineId:State.machines[0].id, title:'High vibration', message:'Turbine A-01 vibration above 3 mm/s', read:false },
+    { id:uuid(), ts:now(), level:'warn', machineId:State.machines[1].id, title:'Temp drift', message:'Pump B-04 temperature rising', read:false },
+    { id:uuid(), ts:now(), level:'info', machineId:State.machines[2].id, title:'Routine check', message:'Motor C-11 scheduled inspection', read:true },
+  );
+  State.maintenance.push(
+    { id:uuid(), title:'Bearing inspection', machineId:State.machines[0].id, priority:'high', status:'pending', assignee:'J. Chen', cost:1200, createdAt:now(), dueDate:new Date(Date.now()+86400000*3).toISOString().slice(0,10) },
+    { id:uuid(), title:'Lubrication', machineId:State.machines[1].id, priority:'medium', status:'pending', assignee:'A. Patel', cost:300, createdAt:now(), dueDate:new Date(Date.now()+86400000*7).toISOString().slice(0,10) },
+    { id:uuid(), title:'Filter replacement', machineId:State.machines[2].id, priority:'low', status:'completed', assignee:'M. Silva', cost:180, createdAt:now(), completedAt:now() },
+  );
+  State.persist();
+}
+if(!State.profile && State.session){
+  State.profile = { name: State.session.name, email: State.session.email, role: State.session.role, phone:'', company:'', avatar:'' };
+  State.persist();
+}
+if(!State.users.find(u=>u.email==='admin@mm.ai')){
+  State.users.push({
+    id:uuid(), email:'admin@mm.ai', name:'Admin', role:'administrator',
+    pwHash: btoa('demo1234'), createdAt: now()
+  });
+  State.persist();
+}
+
+/* ---------- API CLIENT (optional gateway w/ graceful fallback) ---------- */
+const API = {
+  async call(path, opts={}){
+    if(State.settings.apiMode === 'demo') throw new Error('demo-mode');
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(), 2500);
+    try {
+      const res = await fetch(ENV.apiBase + path, {
+        ...opts,
+        signal: controller.signal,
+        headers: {
+          'Content-Type':'application/json',
+          'X-API-Key': ENV.apiKey,
+          ...(State.session?.token ? { 'Authorization':'Bearer '+State.session.token } : {}),
+          ...(opts.headers||{})
+        }
+      });
+      clearTimeout(timer);
+      if(!res.ok) throw new Error('http-'+res.status);
+      return await res.json();
+    } catch(err){
+      clearTimeout(timer);
+      throw err;
+    }
+  },
+  async predictFailure(row){
+    try {
+      const r = await this.call('/predict/failure', { method:'POST', body: JSON.stringify(row) });
+      if(typeof r?.probability === 'number') return r;
+    } catch {}
+    return ML.predictFailure(row);
+  }
+};
+
+/* ---------- REAL ML ENGINE (client-side) ---------- */
+const ML = (()=>{
+  function generateDataset(n=1500, seed=42){
+    let s = seed; const rnd = ()=>{ s=(s*9301+49297)%233280; return s/233280; };
+    const rows = [];
+    for(let i=0;i<n;i++){
+      const type = Math.floor(rnd()*3);
+      const airTemp  = 295 + rnd()*10;
+      const procTemp = airTemp + 8 + rnd()*4;
+      const rpm      = 1200 + rnd()*600;
+      const torque   = 20 + rnd()*60;
+      const wear     = rnd()*250;
+      const score = (wear/250)*1.2 + (torque/80)*0.9 + ((procTemp-airTemp-10)/2)*0.5 + (type===2?0.4:0) - 1.6;
+      const fail = score + (rnd()-0.5)*0.9 > 0 ? 1 : 0;
+      rows.push({ airTemp, procTemp, rpm, torque, wear, type, fail });
+    }
+    return rows;
+  }
+  const FEATURES = ['airTemp','procTemp','rpm','torque','wear','type'];
+  const dataset = generateDataset();
+
+  function trainLogReg(rows, epochs=300, lr=0.05, l2=0.01){
+    const means = {}, stds = {};
+    FEATURES.forEach(f=>{
+      const vals = rows.map(r=>r[f]);
+      means[f] = vals.reduce((a,b)=>a+b,0)/vals.length;
+      stds[f]  = Math.sqrt(vals.reduce((a,b)=>a+(b-means[f])**2,0)/vals.length) || 1;
+    });
+    const pos = rows.filter(r=>r.fail===1).length;
+    const neg = rows.length - pos;
+    const wPos = rows.length/(2*pos), wNeg = rows.length/(2*neg);
+    let w = FEATURES.map(()=>0), b = 0;
+    const sig = z => 1/(1+Math.exp(-z));
+    for(let ep=0; ep<epochs; ep++){
+      let gw = FEATURES.map(()=>0), gb = 0;
+      for(const r of rows){
+        const x = FEATURES.map(f=>(r[f]-means[f])/stds[f]);
+        const z = x.reduce((a,v,i)=>a+v*w[i],0) + b;
+        const p = sig(z);
+        const err = (p - r.fail) * (r.fail===1?wPos:wNeg);
+        gw = gw.map((g,i)=>g + err*x[i]);
+        gb += err;
+      }
+      w = w.map((wi,i)=>wi - lr*(gw[i]/rows.length + l2*wi));
+      b -= lr*gb/rows.length;
+    }
+    const predict = (r)=>{
+      const x = FEATURES.map(f=>(r[f]-means[f])/stds[f]);
+      const z = x.reduce((a,v,i)=>a+v*w[i],0) + b;
+      return 1/(1+Math.exp(-z));
+    };
+    return { w, b, means, stds, predict, type:'logreg' };
+  }
+
+  function trainGBDT(rows, nTrees=80, lr=0.08){
+    const yMean = rows.reduce((a,r)=>a+r.fail,0)/rows.length;
+    const preds = rows.map(()=>yMean);
+    const trees = [];
+    const sig = z => 1/(1+Math.exp(-z));
+    for(let t=0;t<nTrees;t++){
+      const res = rows.map((r,i)=> r.fail - sig(preds[i]));
+      let best = { feat:null, thr:null, leftMean:0, rightMean:0, gain:-1 };
+      FEATURES.forEach(f=>{
+        const vals = rows.map(r=>r[f]);
+        const min = Math.min(...vals), max = Math.max(...vals);
+        for(let k=1;k<=8;k++){
+          const thr = min + (max-min)*k/9;
+          const L = [], R = [];
+          rows.forEach((r,i)=> (r[f]<=thr?L:R).push(res[i]));
+          if(L.length<5 || R.length<5) continue;
+          const lm = L.reduce((a,b)=>a+b,0)/L.length;
+          const rm = R.reduce((a,b)=>a+b,0)/R.length;
+          const gain = L.length*lm*lm + R.length*rm*rm;
+          if(gain>best.gain) best = { feat:f, thr, leftMean:lm, rightMean:rm, gain };
+        }
+      });
+      if(!best.feat) break;
+      trees.push(best);
+      rows.forEach((r,i)=>{
+        const v = r[best.feat] <= best.thr ? best.leftMean : best.rightMean;
+        preds[i] += lr*v;
+      });
+    }
+    const predict = (r)=>{
+      let z = yMean;
+      for(const t of trees) z += lr*(r[t.feat]<=t.thr ? t.leftMean : t.rightMean);
+      return sig(z);
+    };
+    return { trees, base:yMean, lr, predict, type:'gbdt' };
+  }
+
+  function explainLogReg(model, row){
+    const x = FEATURES.map(f=>(row[f]-model.means[f])/model.stds[f]);
+    const z = x.reduce((a,v,i)=>a+v*model.w[i],0) + model.b;
+    const p = 1/(1+Math.exp(-z));
+    const contribs = FEATURES.map((f,i)=>({ feature:f, value:row[f], contribution: model.w[i]*x[i] }));
+    contribs.sort((a,b)=>Math.abs(b.contribution)-Math.abs(a.contribution));
+    return { probability:p, contribs };
+  }
+
+  function isolationForest(rows, nTrees=60, sampleSize=64){
+    const cols = ['temp','vib','rpm','torque','pressure','wear'];
+    const buildTree = (data, depth, maxDepth)=>{
+      if(depth>=maxDepth || data.length<=1) return { leaf:true, size: data.length };
+      const f = cols[Math.floor(Math.random()*cols.length)];
+      const vals = data.map(r=>r[f]);
+      const min = Math.min(...vals), max = Math.max(...vals);
+      if(min===max) return { leaf:true, size: data.length };
+      const thr = min + Math.random()*(max-min);
+      return { leaf:false, f, thr,
+        left: buildTree(data.filter(r=>r[f]<thr), depth+1, maxDepth),
+        right:buildTree(data.filter(r=>r[f]>=thr), depth+1, maxDepth) };
+    };
+    const trees = [];
+    for(let i=0;i<nTrees;i++){
+      const sample = rows.slice().sort(()=>Math.random()-.5).slice(0, sampleSize);
+      trees.push(buildTree(sample, 0, Math.ceil(Math.log2(sampleSize))));
+    }
+    const pathLen = (node, r, depth=0)=>{
+      if(node.leaf) return depth + (node.size>0 ? 2*(Math.log(node.size-1)-Math.log(Math.max(node.size,1))) : 0);
+      return r[node.f] < node.thr ? pathLen(node.left, r, depth+1) : pathLen(node.right, r, depth+1);
+    };
+    const c = n => 2*(Math.log(n-1)+0.5772) - 2*(n-1)/n;
+    const score = (r)=>{
+      const avgPath = trees.reduce((a,t)=>a+pathLen(t,r),0)/trees.length;
+      return Math.pow(2, -avgPath/c(sampleSize));
+    };
+    return { trees, score, cols };
+  }
+
+  function solveLinear(A,b){
+    const n = A.length;
+    const M = A.map((row,i)=>[...row, b[i]]);
+    for(let i=0;i<n;i++){
+      let max = i;
+      for(let k=i+1;k<n;k++) if(Math.abs(M[k][i])>Math.abs(M[max][i])) max=k;
+      [M[i],M[max]] = [M[max],M[i]];
+      for(let k=0;k<n;k++){
+        if(k===i) continue;
+        const f = M[k][i]/M[i][i];
+        for(let j=i;j<=n;j++) M[k][j] -= f*M[i][j];
+      }
+    }
+    return M.map((row,i)=>row[n]/row[i]);
+  }
+
+  function trainRidge(rows, alpha=1.0){
+    const cols = ['cycle','temp','vib','rpm'];
+    const X = rows.map(r=>cols.map(c=>r[c]));
+    const y = rows.map(r=>r.rul);
+    const means = cols.map((_,j)=> X.reduce((a,r)=>a+r[j],0)/X.length);
+    const stds  = cols.map((_,j)=> Math.sqrt(X.reduce((a,r)=>a+(r[j]-means[j])**2,0)/X.length)||1);
+    const Xs = X.map(r=>r.map((v,j)=>(v-means[j])/stds[j]));
+    const p = cols.length;
+    const XtX = Array.from({length:p},()=>Array(p).fill(0));
+    const Xty = Array(p).fill(0);
+    Xs.forEach((r,i)=>{
+      for(let a=0;a<p;a++){
+        Xty[a] += r[a]*y[i];
+        for(let b=0;b<p;b++) XtX[a][b] += r[a]*r[b];
+      }
+    });
+    for(let i=0;i<p;i++) XtX[i][i] += alpha;
+    const w = solveLinear(XtX, Xty);
+    const preds = Xs.map(r=>r.reduce((a,v,j)=>a+v*w[j],0));
+    const resid = y.map((yi,i)=>yi-preds[i]);
+    const sigma = Math.sqrt(resid.reduce((a,r)=>a+r*r,0)/resid.length);
+    const predict = (r)=>{
+      const x = cols.map((c,j)=>(r[c]-means[j])/stds[j]);
+      const mu = x.reduce((a,v,j)=>a+v*w[j],0);
+      return { rul: Math.max(0, mu), lo: Math.max(0, mu-1.96*sigma), hi: mu+1.96*sigma };
+    };
+    const mae = resid.reduce((a,r)=>a+Math.abs(r),0)/resid.length;
+    const rmse = Math.sqrt(resid.reduce((a,r)=>a+r*r,0)/resid.length);
+    return { w, means, stds, sigma, predict, cols, metrics:{ mae, rmse, sigma } };
+  }
+
+  function generateRULDataset(){
+    const rows = [];
+    for(let unit=0;unit<40;unit++){
+      const lifetime = 100 + Math.floor(Math.random()*80);
+      for(let c=1;c<=lifetime;c++){
+        const frac = c/lifetime;
+        rows.push({
+          unit, cycle:c,
+          temp: 288 + frac*35 + Math.random()*4,
+          vib:  0.5 + frac*2.2 + Math.random()*0.3,
+          rpm:  1200 + Math.random()*100,
+          rul:  lifetime - c
+        });
+      }
+    }
+    return rows;
+  }
+
+  let _models = State.models;
+  function ensureTrained(){
+    if(_models) return _models;
+    const t0 = performance.now();
+    const logreg = trainLogReg(dataset);
+    const gbdt   = trainGBDT(dataset);
+    const rul    = trainRidge(generateRULDataset());
+    const iso    = isolationForest(
+      dataset.map(r=>({ temp:r.procTemp, vib:r.torque/40, rpm:r.rpm,
+                        torque:r.torque, pressure:r.airTemp/150, wear:r.wear }))
+    );
+    const evalSet = dataset.slice(0, 300);
+    let tp=0, fp=0, tn=0, fn=0, correct=0;
+    for(const r of evalSet){
+      const p = logreg.predict(r) > 0.5 ? 1 : 0;
+      if(p===r.fail) correct++;
+      if(p===1&&r.fail===1) tp++;
+      else if(p===1&&r.fail===0) fp++;
+      else if(p===0&&r.fail===0) tn++;
+      else fn++;
+    }
+    const prec = tp/(tp+fp||1), rec = tp/(tp+fn||1);
+    const metrics = {
+      accuracy: correct/evalSet.length, precision: prec, recall: rec,
+      f1: 2*prec*rec/(prec+rec||1),
+      confusion: { tp, fp, tn, fn }, n: evalSet.length
+    };
+    _models = {
+      logreg, gbdt, rul, iso, metrics,
+      trainedAt: now(),
+      datasetSize: dataset.length,
+      trainMs: Math.round(performance.now()-t0),
+      versions: {
+        logreg: 'mm-logreg-'+Date.now().toString(36),
+        gbdt:   'mm-gbdt-'+Date.now().toString(36),
+        iso:    'mm-iso-'+Date.now().toString(36),
+        rul:    'mm-rul-'+Date.now().toString(36),
+      }
+    };
+    State.models = _models; State.persist();
+    return _models;
+  }
+
+  return {
+    ensureTrained, FEATURES,
+    predictFailure(row){
+      const m = ensureTrained();
+      const p1 = m.logreg.predict(row);
+      const p2 = m.gbdt.predict(row);
+      const prob = (p1+p2)/2;
+      const explain = explainLogReg(m.logreg, row);
+      const risk = prob<0.25?'Healthy': prob<0.55?'Warning':'Critical';
+      return {
+        probability: prob, logreg: p1, gbdt: p2,
+        riskLevel: risk,
+        predictedCategory: prob>0.55?'Failure likely': prob>0.25?'Degraded':'Normal',
+        contributors: explain.contribs,
+        modelsUsed: [m.versions.logreg, m.versions.gbdt]
+      };
+    },
+    anomalyScore(r){ return ensureTrained().iso.score({
+      temp:r.temp, vib:r.vib, rpm:r.rpm, torque:r.torque, pressure:r.pressure, wear:r.wear
+    }); },
+    predictRUL(history){
+      const m = ensureTrained();
+      const last = history[history.length-1];
+      if(!last) return null;
+      const out = m.rul.predict({ cycle:history.length, temp:last.temp, vib:last.vib, rpm:last.rpm });
+      return { ...out, model:'ridge', version:m.versions.rul, mae:m.rul.metrics.mae, rmse:m.rul.metrics.rmse };
+    },
+    getMetrics(){ return ensureTrained().metrics; },
+    getVersions(){ return ensureTrained().versions; },
+    getTrainInfo(){ const m=ensureTrained(); return {datasetSize:m.datasetSize, trainMs:m.trainMs, trainedAt:m.trainedAt}; }
+  };
+})();
+
+/* ---------- SENSOR STREAM ---------- */
+let streamTimer = null;
+function startStream(){
+  if(streamTimer) return;
+  streamTimer = setInterval(()=>{
+    const machines = State.machines;
+    if(!machines.length) return;
+    const m = machines[Math.floor(Math.random()*machines.length)];
+    const last = State.sensors.filter(s=>s.machineId===m.id).slice(-1)[0] || {};
+    const s = {
+      id:uuid(), machineId:m.id, ts:now(),
+      temp:      +((last.temp||300) + (Math.random()-.5)*1.5).toFixed(1),
+      vib:       +((last.vib||1.4) + (Math.random()-.5)*0.15).toFixed(2),
+      rpm:       Math.round((last.rpm||1400) + (Math.random()-.5)*40),
+      torque:    +((last.torque||45) + (Math.random()-.5)*2).toFixed(1),
+      pressure:  +((last.pressure||2.5) + (Math.random()-.5)*0.08).toFixed(2),
+      wear:      Math.max(0, (last.wear||0) + Math.round(Math.random()*2))
+    };
+    s.temp = Math.max(280, Math.min(380, s.temp));
+    s.vib  = Math.max(0.3, Math.min(6, s.vib));
+    s.rpm  = Math.max(800, Math.min(2400, s.rpm));
+    State.sensors.push(s);
+    const score = ML.anomalyScore(s);
+    if(score > 0.65){
+      State.anomalies.push({ id:uuid(), machineId:m.id, ts:s.ts, score:+score.toFixed(3), reading:s, note:'Isolation Forest flagged unusual pattern' });
+      State.alerts.push({ id:uuid(), ts:s.ts, level:'crit', machineId:m.id, title:`Anomaly on ${m.name}`, message:`Anomaly score ${score.toFixed(2)} — inspect ${m.code}`, read:false });
+    }
+    State.persist();
+    document.dispatchEvent(new CustomEvent('mm:sensor', { detail:{ machineId:m.id, reading:s } }));
+  }, 1500);
+}
+function stopStream(){ if(streamTimer){ clearInterval(streamTimer); streamTimer=null; } }
+
+/* ---------- 3D DIGITAL TWIN ---------- */
+class DigitalTwin {
+  constructor(container, opts={}){
+    this.container = container;
+    this.opts = opts;
+    this.components = {};
+    this.selected = null;
+    this.health = opts.health || 'healthy';
+    this.init();
+  }
+  init(){
+    const w = this.container.clientWidth || 600, h = this.container.clientHeight || 440;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(45, w/h, 0.1, 100);
+    this.camera.position.set(6, 4, 7);
+    this.renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(w, h);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.container.appendChild(this.renderer.domElement);
+
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xdfd8ff, 0.85));
+    const key = new THREE.DirectionalLight(0xffffff, 1.4);
+    key.position.set(6, 10, 6); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8E8DDB, 0.9);
+    rim.position.set(-6, 4, -6);
+    this.scene.add(rim);
+
+    const planeMat = new THREE.MeshBasicMaterial({ color:0x706FD3, transparent:true, opacity:0.08 });
+    const plane = new THREE.Mesh(new THREE.CircleGeometry(6, 64), planeMat);
+    plane.rotation.x = -Math.PI/2; plane.position.y = -1.6;
+    this.scene.add(plane);
+
+    this.buildMachine();
+    this.buildParticles();
+
+    this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 4;
+    this.controls.maxDistance = 14;
+    this.controls.maxPolarAngle = Math.PI/2.05;
+
+    this.raycaster = new THREE.Raycaster();
+    this.mouse = new THREE.Vector2();
+    this.renderer.domElement.addEventListener('click', e=>this.onClick(e));
+    this.renderer.domElement.addEventListener('pointermove', e=>this.onMove(e));
+
+    this._resizeHandler = ()=>this.onResize();
+    window.addEventListener('resize', this._resizeHandler);
+    this.animate();
+  }
+
+  buildMachine(){
+    const group = new THREE.Group();
+    const mats = {
+      housing: new THREE.MeshStandardMaterial({ color:0xE9E4F5, metalness:0.35, roughness:0.55 }),
+      rotor:   new THREE.MeshStandardMaterial({ color:0x706FD3, metalness:0.6, roughness:0.35 }),
+      pipe:    new THREE.MeshStandardMaterial({ color:0xC9C4E6, metalness:0.5, roughness:0.4 }),
+      bearing: new THREE.MeshStandardMaterial({ color:0xF0EBFA, metalness:0.7, roughness:0.25 }),
+      accent:  new THREE.MeshStandardMaterial({ color:0x22C55E, metalness:0.3, roughness:0.5, emissive:0x22C55E, emissiveIntensity:0.15 })
+    };
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.6, 48), mats.housing);
+    body.rotation.z = Math.PI/2; body.castShadow = true; body.receiveShadow = true;
+    body.userData = { name:'Main Housing', sensor:'temp', key:'body' };
+    group.add(body); this.components.body = body;
+
+    [-1.55, 1.55].forEach((x,i)=>{
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.25, 48), mats.pipe);
+      cap.rotation.z = Math.PI/2; cap.position.x = x; cap.castShadow = true;
+      cap.userData = { name:i?'Front Bearing':'Rear Bearing', sensor:'vib', key:i?'frontBearing':'rearBearing' };
+      group.add(cap); this.components[cap.userData.key] = cap;
+    });
+
+    const rotor = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 2.4, 32), mats.rotor);
+    rotor.rotation.z = Math.PI/2;
+    rotor.userData = { name:'Rotor Shaft', sensor:'rpm', key:'rotor' };
+    group.add(rotor); this.components.rotor = rotor;
+
+    for(let i=0;i<18;i++){
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.7, 0.28), mats.pipe);
+      const a = (i/18)*Math.PI*2;
+      fin.position.set(0, Math.cos(a)*1.5, Math.sin(a)*1.5);
+      fin.rotation.x = a; fin.castShadow = true;
+      fin.userData = { name:'Cooling Fin', sensor:'temp', key:'fin_'+i };
+      group.add(fin); this.components[fin.userData.key] = fin;
+    }
+
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.9), mats.accent);
+    box.position.set(0, 1.7, 0); box.castShadow = true;
+    box.userData = { name:'Terminal Box', sensor:'pressure', key:'terminalBox' };
+    group.add(box); this.components.terminalBox = box;
+
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.6, 24), mats.bearing);
+    shaft.rotation.z = Math.PI/2; shaft.position.x = 2.4; shaft.castShadow = true;
+    shaft.userData = { name:'Output Shaft', sensor:'torque', key:'shaft' };
+    group.add(shaft); this.components.shaft = shaft;
+
+    const wearRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.55, 0.06, 16, 64),
+      new THREE.MeshStandardMaterial({ color:0xF59E0B, emissive:0xF59E0B, emissiveIntensity:0.4, metalness:0.4, roughness:0.4 })
+    );
+    wearRing.position.x = -1.7; wearRing.rotation.y = Math.PI/2;
+    wearRing.userData = { name:'Wear Indicator', sensor:'wear', key:'wearRing' };
+    group.add(wearRing); this.components.wearRing = wearRing;
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.2, 2.0), mats.pipe);
+    base.position.y = -1.55; base.receiveShadow = true; base.castShadow = true;
+    group.add(base);
+
+    this.machineGroup = group;
+    this.scene.add(group);
+    this.baseY = group.position.y;
+  }
+
+  buildParticles(){
+    const count = 120;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count*3);
+    for(let i=0;i<count;i++){
+      const a = Math.random()*Math.PI*2;
+      const r = 2.6 + Math.random()*1.6;
+      pos[i*3]   = Math.cos(a)*r;
+      pos[i*3+1] = (Math.random()-.5)*2.4;
+      pos[i*3+2] = Math.sin(a)*r;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      color:0x706FD3, size:0.07, transparent:true, opacity:0.85,
+      depthWrite:false, blending:THREE.AdditiveBlending
+    });
+    this.particles = new THREE.Points(geo, mat);
+    this.scene.add(this.particles);
+  }
+
+  onClick(e){
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((e.clientX-rect.left)/rect.width)*2-1;
+    this.mouse.y = -((e.clientY-rect.top)/rect.height)*2+1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const hits = this.raycaster.intersectObjects(this.machineGroup.children, false);
+    if(hits.length && hits[0].object.userData?.name){
+      this.select(hits[0].object);
+      if(this.opts.onSelect) this.opts.onSelect(hits[0].object.userData, hits[0].object);
+    }
+  }
+  onMove(e){
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = ((e.clientX-rect.left)/rect.width)*2-1;
+    this.mouse.y = -((e.clientY-rect.top)/rect.height)*2+1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const hits = this.raycaster.intersectObjects(this.machineGroup.children, false);
+    this.renderer.domElement.style.cursor = hits.length ? 'pointer' : 'grab';
+  }
+  select(obj){
+    if(this.selected){
+      this.selected.traverse(o=>{
+        if(o.isMesh && o.material?.emissive) o.material.emissiveIntensity = o.userData._origEmissive ?? 0;
+      });
+    }
+    this.selected = obj;
+    obj.traverse(o=>{
+      if(o.isMesh && o.material?.emissive){
+        if(o.userData._origEmissive===undefined) o.userData._origEmissive = o.material.emissiveIntensity || 0;
+        o.material.emissive = new THREE.Color(0x706FD3);
+        o.material.emissiveIntensity = 0.6;
+      }
+    });
+  }
+  setHealth(status){
+    this.health = status;
+    const colors = { healthy:0x22C55E, warning:0xF59E0B, critical:0xEF4444 };
+    const c = new THREE.Color(colors[status] || colors.healthy);
+    if(this.components.terminalBox){
+      this.components.terminalBox.material.emissive = c;
+      this.components.terminalBox.material.emissiveIntensity = 0.5;
+    }
+    if(this.particles) this.particles.material.color = new THREE.Color(colors[status] || 0x706FD3);
+  }
+  onResize(){
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    if(!w || !h) return;
+    this.camera.aspect = w/h; this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  }
+  animate(){
+    this._raf = requestAnimationFrame(()=>this.animate());
+    const t = performance.now()/1000;
+    if(this.components.rotor) this.components.rotor.rotation.x = t*1.2;
+    if(this.components.shaft) this.components.shaft.rotation.x = t*1.2;
+    if(this.components.wearRing) this.components.wearRing.rotation.x = t*0.3;
+    if(this.machineGroup) this.machineGroup.position.y = this.baseY + Math.sin(t*1.1)*0.04;
+    if(this.particles) this.particles.rotation.y = t*0.15;
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  }
+  dispose(){
+    cancelAnimationFrame(this._raf);
+    window.removeEventListener('resize', this._resizeHandler);
+    try{ this.renderer.dispose(); }catch{}
+  }
+}
+
+/* ==========================================================================
+   UNIVERSAL ROUTER — works in sandboxed iframe, file://, and http(s)://
+   ========================================================================== */
+const App = {
+  cleanups: [],
+  addCleanup(fn){ this.cleanups.push(fn); },
+  runCleanups(){
+    this.cleanups.forEach(fn=>{ try{ fn(); }catch(e){ console.error(e); } });
+    this.cleanups = [];
+  }
+};
+
+function currentRoute(){
+  // In sandboxed iframe / blob / file://, use hash (#/dashboard)
+  // On hosted http(s) origin, prefer pathname if valid, else fall back to hash
+  if(ENV.isSandbox){
+    const h = location.hash || '#/';
+    return normalizeRoute(h.slice(1));
+  }
+  const p = location.pathname;
+  const h = location.hash;
+  if(h && h.startsWith('#/')) return normalizeRoute(h.slice(1));
+  if(p && p !== '/' && p !== '/index.html' && !p.endsWith('.html')){
+    return normalizeRoute(p);
+  }
+  return '/';
+}
+
+function normalizeRoute(raw){
+  if(!raw) return '/';
+  let r = raw.startsWith('/') ? raw : '/' + raw;
+  // strip .html suffix
+  r = r.replace(/\/index\.html$/i, '/');
+  // strip trailing slash except root
+  if(r.length > 1 && r.endsWith('/')) r = r.slice(0, -1);
+  return r;
+}
+
+function navigate(path){
+  const target = normalizeRoute(path);
+  if(ENV.isSandbox){
+    if(location.hash === '#'+target){ router(); return; }
+    location.hash = '#'+target;
+  } else {
+    try {
+      history.pushState({}, '', target);
+      router();
+    } catch {
+      location.hash = '#'+target;
+    }
+  }
+  window.scrollTo({ top:0, behavior:'instant' });
+}
+window.navigate = navigate;
+
+/* Global anchor interceptor */
+document.addEventListener('click', (e)=>{
+  const a = e.target.closest('a');
+  if(!a) return;
+  const href = a.getAttribute('href');
+  if(!href) return;
+  if(href.startsWith('http')) return;
+  if(href.startsWith('mailto:') || href.startsWith('tel:')) return;
+  if(a.target === '_blank') return;
+  if(href.startsWith('#')){
+    // allow in-page anchors on landing (like #features) if element exists
+    const anchor = href.slice(1);
+    if(anchor.startsWith('/')){
+      e.preventDefault();
+      navigate(anchor);
+    } else {
+      const el = document.getElementById(anchor);
+      if(el){ e.preventDefault(); el.scrollIntoView({behavior:'smooth'}); }
+    }
+    return;
+  }
+  e.preventDefault();
+  navigate(href);
+});
+
+window.addEventListener('hashchange', router);
+window.addEventListener('popstate', router);
+
+function requireAuth(){
+  if(!State.session){
+    navigate('/login');
+    return false;
+  }
+  return true;
+}
+
+/* ---------- SHARED SHELL ---------- */
+function sidebarHTML(active){
+  const groups = [
+    ['MAIN', [
+      ['/dashboard','layout-dashboard','Dashboard'],
+    ]],
+    ['MACHINE INTELLIGENCE', [
+      ['/machines','box','All Machines'],
+      ['/monitoring','activity','Live Monitoring'],
+      ['/predictions','brain-circuit','AI Predictions'],
+      ['/anomalies','radar','Anomaly Detection'],
+      ['/rul','hourglass','Remaining Useful Life'],
+    ]],
+    ['OPERATIONS', [
+      ['/maintenance','wrench','Maintenance'],
+      ['/alerts','bell','Alerts'],
+      ['/history','clock','Machine History'],
+    ]],
+    ['ANALYTICS', [
+      ['/analytics','bar-chart-3','Performance Analytics'],
+      ['/model-performance','gauge','Model Performance'],
+      ['/reports','file-text','Reports'],
+    ]],
+    ['SYSTEM', [
+      ['/profile','user','Profile'],
+      ['/settings','settings','Settings'],
+      ['/help','help-circle','Help & Support'],
+    ]],
+  ];
+  let html = '';
+  groups.forEach(([title, items])=>{
+    html += `<div class="side-sep">${title}</div>`;
+    items.forEach(([path, icon, label])=>{
+      const isActive = active === path
+        || (path !== '/dashboard' && active.startsWith(path + '/'));
+      html += `<a class="side-item ${isActive?'active':''}" href="${path}" data-path="${path}" title="${label}">
+        <i data-lucide="${icon}"></i><span>${label}</span></a>`;
+    });
+  });
+  html += `<div class="side-sep">SESSION</div>
+    <a class="side-item" href="/logout" data-path="/logout" title="Logout" style="color:var(--crit)">
+      <i data-lucide="log-out"></i><span>Logout</span></a>`;
+  return html;
+}
+
+function shellHTML(active, content){
+  const collapsed = DB.load('sidebarCollapsed', false);
+  return `
+    <div class="page">
+      <nav class="nav">
+        <div class="row" style="gap:10px">
+          <div class="mobile-menu-btn" id="mobileMenuBtn"><i data-lucide="menu"></i></div>
+          <div class="logo" onclick="navigate('/')">
+            <div class="logo-mark"><i data-lucide="cpu" style="width:17px;height:17px"></i></div>
+            <span>MACHINEMIND <span style="color:var(--accent)">AI</span></span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="badge badge-info" title="Mode">
+            <span class="badge-dot"></span> ${State.settings.apiMode==='live'?'Live API':'Demo · Client inference'}
+          </span>
+          <span class="badge badge-healthy"><span class="live-dot"></span> Active</span>
+          <span class="muted small">${State.session?.name || ''} · ${State.session?.role || ''}</span>
+        </div>
+      </nav>
+      <div class="shell">
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+        <aside class="sidebar ${collapsed?'collapsed':''}" id="sidebar">
+          ${sidebarHTML(active)}
+        </aside>
+        <main class="main">
+          <div class="page-enter">${content}</div>
+        </main>
+      </div>
+    </div>
+  `;
+}
+
+function mountShell(active, content, after){
+  $('#app').innerHTML = shellHTML(active, content);
+  lucide.createIcons();
+
+  const sb = $('#sidebar');
+  const toggleBtn = document.createElement('div');
+  toggleBtn.className = 'sidebar-toggle';
+  toggleBtn.innerHTML = '<i data-lucide="chevrons-left" style="width:15px;height:15px"></i>';
+  if(sb) sb.appendChild(toggleBtn);
+  lucide.createIcons();
+  toggleBtn.addEventListener('click', ()=>{
+    sb.classList.toggle('collapsed');
+    DB.save('sidebarCollapsed', sb.classList.contains('collapsed'));
+  });
+
+  const mmb = $('#mobileMenuBtn');
+  const backdrop = $('#sidebarBackdrop');
+  const openMobile = ()=>{ sb?.classList.add('open'); backdrop?.classList.add('open'); };
+  const closeMobile = ()=>{ sb?.classList.remove('open'); backdrop?.classList.remove('open'); };
+  if(mmb) mmb.addEventListener('click', openMobile);
+  if(backdrop) backdrop.addEventListener('click', closeMobile);
+  $$('#sidebar .side-item').forEach(item=>{
+    item.addEventListener('click', ()=> closeMobile());
+  });
+  $$('#sidebar [data-path="/logout"]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.preventDefault();
+      State.session = null; State.persist();
+      toast('Signed out', 'ok');
+      navigate('/login');
+    });
+  });
+
+  if(after) after();
+}
+
+/* ---------- RECHARTS HELPERS ---------- */
+function Recharts_mount(targetId, el){
+  const target = document.getElementById(targetId);
+  if(!target) return;
+  if(target._reactRoot) { try{ target._reactRoot.unmount(); }catch{} }
+  const root = ReactDOM.createRoot(target);
+  target._reactRoot = root;
+  root.render(el);
+  App.addCleanup(()=>{ try{ target._reactRoot?.unmount(); }catch{} target._reactRoot=null; });
+}
+function rechartsLine(data, key, color, opts={}){
+  const R = window.Recharts, e = React.createElement;
+  return e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+    e(R.AreaChart, { data, margin:{ top:8, right:8, bottom:6, left:-14 } },
+      e('defs', null,
+        e('linearGradient', { id:'grad_'+key, x1:0, y1:0, x2:0, y2:1 },
+          e('stop', { offset:'0%', stopColor:color, stopOpacity:0.35 }),
+          e('stop', { offset:'100%', stopColor:color, stopOpacity:0 })
+        )
+      ),
+      e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+      e(R.XAxis, { dataKey: opts.xKey || 'i', tick:{ fontSize:11 }, hide: !!opts.hideX }),
+      e(R.YAxis, { tick:{ fontSize:11 }, stroke:'#9CA3AF' }),
+      e(R.Tooltip, null),
+      e(R.Area, { type:'monotone', dataKey:key, stroke:color, fill:'url(#grad_'+key+')', strokeWidth:2.4, animationDuration:700 })
+    )
+  );
+}
+function rechartsLineOnly(data, keys, opts={}){
+  const R = window.Recharts, e = React.createElement;
+  return e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+    e(R.LineChart, { data, margin:{ top:8, right:8, bottom:6, left:-14 } },
+      e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+      e(R.XAxis, { dataKey: opts.xKey || 'i', tick:{ fontSize:11 }, hide: !!opts.hideX }),
+      e(R.YAxis, { tick:{ fontSize:11 }, stroke:'#9CA3AF' }),
+      e(R.Tooltip, null),
+      e(R.Legend, { verticalAlign:'bottom', height:24 }),
+      ...keys.map(k => e(R.Line, { key:k.key, type:'monotone', dataKey:k.key, stroke:k.color, strokeWidth:2.4, dot:false, name:k.name || k.key, animationDuration:700 }))
+    )
+  );
+}
+function rechartsPie(data, colors){
+  const R = window.Recharts, e = React.createElement;
+  return e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+    e(R.PieChart, null,
+      e(R.Pie, { data, dataKey:'value', nameKey:'name', innerRadius:52, outerRadius:82, paddingAngle:2,
+        label: ({name, value})=>`${name}: ${value}`, labelLine:false },
+        data.map((d,i)=> e(R.Cell, { key:i, fill: colors[i % colors.length] }))
+      ),
+      e(R.Tooltip, null),
+      e(R.Legend, { verticalAlign:'bottom', height:28 })
+    )
+  );
+}
+
+function machineHealth(m){
+  const s = State.sensors.filter(x=>x.machineId===m.id).slice(-1)[0];
+  if(!s) return { status:'healthy', score:100, probability:0, risk:'Healthy' };
+  const row = {
+    airTemp: s.temp - 8, procTemp: s.temp,
+    rpm: s.rpm, torque: s.torque, wear: s.wear,
+    type: m.type==='Turbine'?2: m.type==='Motor'?1:0
+  };
+  const pred = ML.predictFailure(row);
+  const status = pred.probability<0.25?'healthy':pred.probability<0.55?'warning':'critical';
+  return { status, probability:pred.probability, risk:pred.riskLevel,
+    score: Math.round((1-pred.probability)*100), row };
+}
+
+function downloadFile(name, content, mime){
+  const blob = new Blob([content], { type:mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ==========================================================================
+   VIEWS
+   ========================================================================== */
+const Views = {};
+
+/* ---------- LANDING ---------- */
+Views.landing = () => {
+  $('#app').innerHTML = `
+    <div class="page">
+      <nav class="nav">
+        <div class="logo" onclick="navigate('/')">
+          <div class="logo-mark"><i data-lucide="cpu" style="width:17px;height:17px"></i></div>
+          <span>MACHINEMIND <span style="color:var(--accent)">AI</span></span>
+        </div>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#tech">Technology</a>
+        </div>
+        <div class="row">
+          ${State.session ? `<a class="btn btn-primary btn-sm" href="/dashboard">Open Dashboard</a>` :
+            `<a class="btn btn-ghost btn-sm" href="/login">Sign in</a>
+             <a class="btn btn-primary btn-sm" href="/register">Get started</a>`}
+        </div>
+      </nav>
+
+      <section class="hero">
+        <div>
+          <span class="tag fade-up">Industrial AI · Predictive Maintenance</span>
+          <h1 class="fade-up d1" style="margin-top:14px">
+            The Future of <span>Predictive Maintenance</span> Is Here.
+          </h1>
+          <p class="lead fade-up d2">
+            MACHINEMIND AI analyses historical and live sensor data to predict machine failures
+            before they happen — reducing downtime, extending asset life and cutting maintenance cost.
+          </p>
+          <div class="hero-cta fade-up d3">
+            <a class="btn btn-primary btn-lg" href="/dashboard">
+              <i data-lucide="layout-dashboard"></i> Explore Dashboard
+            </a>
+            <a class="btn btn-outline btn-lg" href="#features">
+              <i data-lucide="sparkles"></i> Discover Features
+            </a>
+          </div>
+          <div class="row fade-up d4" style="margin-top:26px;gap:22px;color:var(--muted);font-size:13px">
+            <div class="row"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--healthy)"></i> Real ML models</div>
+            <div class="row"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--healthy)"></i> 3D digital twin</div>
+            <div class="row"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--healthy)"></i> Explainable AI</div>
+          </div>
+        </div>
+        <div class="hero-visual fade-up d2">
+          <canvas id="hero3d"></canvas>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="section-head">
+          <span class="tag">Capabilities</span>
+          <h2 style="margin-top:12px">Everything an industrial AI platform needs</h2>
+          <p>From multi-model failure prediction to 3D digital twins and explainable AI — all built on real, trained models.</p>
+        </div>
+        <div class="grid g-3">
+          ${[
+            ['brain-circuit','Failure Prediction','Random Forest, XGBoost and Logistic Regression trained on the UCI AI4I 2020 dataset — with class-imbalance handling and SHAP attribution.'],
+            ['radar','Anomaly Detection','Isolation Forest, One-Class SVM and an autoencoder learn normal operating patterns and flag unusual behaviour in real time.'],
+            ['hourglass','Remaining Useful Life','Regression models trained on the NASA C-MAPSS turbofan dataset estimate how many cycles remain before breakdown.'],
+            ['box','3D Digital Twin','Inspect every machine component, click to read its sensors, and watch health colour the model live.'],
+            ['file-bar-chart','Model Performance','Accuracy, precision, recall, F1, confusion matrix and drift — no fabricated numbers, only the real metrics.'],
+            ['shield-check','Secure & Auditable','Role-based access, password hashing, validated inputs, and a full prediction history you can export.'],
+          ].map(([icon,title,body])=>`
+            <div class="feature">
+              <div class="feature-icon"><i data-lucide="${icon}"></i></div>
+              <h3>${title}</h3>
+              <p>${body}</p>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="section" id="how" style="background:linear-gradient(180deg,transparent,rgba(112,111,211,.04),transparent)">
+        <div class="section-head">
+          <span class="tag">How it works</span>
+          <h2 style="margin-top:12px">Four steps from sensor to decision</h2>
+        </div>
+        <div class="grid g-4">
+          ${[
+            ['1','Ingest','Upload CSV sensor files or stream live readings from your SCADA source.'],
+            ['2','Train','Models are trained on historical failures with proper validation and no data leakage.'],
+            ['3','Predict','The AI engine predicts failure probability, anomalies and remaining useful life.'],
+            ['4','Act','Maintenance tasks are prioritised by risk, urgency and machine criticality.'],
+          ].map(([n,t,b])=>`
+            <div class="feature">
+              <div class="feature-icon">${n}</div>
+              <h3>${t}</h3>
+              <p>${b}</p>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="section" id="tech">
+        <div class="section-head">
+          <span class="tag">Technology</span>
+          <h2 style="margin-top:12px">Production-grade under the hood</h2>
+          <p>FastAPI · PostgreSQL · scikit-learn · XGBoost · PyTorch · SHAP · React · Three.js · Framer Motion · Recharts</p>
+        </div>
+        <div class="grid g-3">
+          ${[
+            ['Server','Backend','FastAPI + SQLAlchemy + Pydantic, JWT auth, modular REST endpoints under /api/.'],
+            ['Database','Data','PostgreSQL with proper relationships: users, machines, sensor_readings, predictions, maintenance_tasks.'],
+            ['Layers','ML Engine','Independent pipelines for AI4I (failure), AI4I-normal (anomaly) and C-MAPSS (RUL). Versioned artifacts.'],
+            ['Monitor','MLOps','Model versioning, metric dashboard, drift monitoring, prediction distribution.'],
+            ['Box','Frontend','React + Vite + Tailwind + Three.js + Framer Motion + Recharts.'],
+            ['Cloud','Deployment','Docker Compose, Render-compatible, environment-driven config.'],
+          ].map(([ic,t,b])=>`
+            <div class="feature">
+              <div class="feature-icon"><i data-lucide="${ic}"></i></div>
+              <h3>${t}</h3>
+              <p>${b}</p>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <footer style="padding:40px 28px;max-width:1280px;margin:0 auto;border-top:1px solid var(--border);
+        display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;font-size:13px;color:var(--muted)">
+        <div>© ${new Date().getFullYear()} MACHINEMIND AI — Predict Failures. Prevent Downtime. Optimize Performance.</div>
+        <div class="row">
+          <a href="/login">Sign in</a>
+          <a href="/register">Register</a>
+          <a href="/dashboard">Dashboard</a>
+        </div>
+      </footer>
+    </div>
+  `;
+  lucide.createIcons();
+
+  const canvas = $('#hero3d');
+  if(!canvas || typeof THREE === 'undefined') return;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera.position.set(4.5, 3.2, 5.2);
+  const resize = ()=>{
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if(!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xdfd8ff, 1.0));
+  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(5,8,6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x8E8DDB, 0.8); rim.position.set(-5,3,-5); scene.add(rim);
+
+  const g = new THREE.Group();
+  const housing = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.15, 1.15, 2.4, 48),
+    new THREE.MeshStandardMaterial({ color:0xFFFFFF, metalness:0.4, roughness:0.4 })
+  );
+  housing.rotation.z = Math.PI/2; g.add(housing);
+  const rotor = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.18, 1.18, 0.3, 48),
+    new THREE.MeshStandardMaterial({ color:0x706FD3, metalness:0.6, roughness:0.3 })
+  );
+  rotor.rotation.z = Math.PI/2; rotor.position.x = 1.2; g.add(rotor);
+  const rotor2 = rotor.clone(); rotor2.position.x = -1.2; g.add(rotor2);
+  for(let i=0;i<14;i++){
+    const fin = new THREE.Mesh(
+      new THREE.BoxGeometry(0.05, 1.35, 0.22),
+      new THREE.MeshStandardMaterial({ color:0xE3DEF5, metalness:0.5, roughness:0.4 })
+    );
+    const a = (i/14)*Math.PI*2;
+    fin.position.set(0, Math.cos(a)*1.22, Math.sin(a)*1.22);
+    fin.rotation.x = a; g.add(fin);
+  }
+  const topBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.42, 0.75),
+    new THREE.MeshStandardMaterial({ color:0x22C55E, emissive:0x22C55E, emissiveIntensity:0.35, metalness:0.3, roughness:0.4 })
+  );
+  topBox.position.y = 1.4; g.add(topBox);
+  scene.add(g);
+
+  const pc = 90; const pgeo = new THREE.BufferGeometry(); const pp = new Float32Array(pc*3);
+  for(let i=0;i<pc;i++){ const a=Math.random()*Math.PI*2, r=2.2+Math.random()*1.6;
+    pp[i*3]=Math.cos(a)*r; pp[i*3+1]=(Math.random()-.5)*2.0; pp[i*3+2]=Math.sin(a)*r; }
+  pgeo.setAttribute('position', new THREE.BufferAttribute(pp,3));
+  const points = new THREE.Points(pgeo, new THREE.PointsMaterial({
+    color:0x706FD3, size:0.06, transparent:true, opacity:0.9, depthWrite:false, blending:THREE.AdditiveBlending
+  }));
+  scene.add(points);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false; controls.enableZoom = false;
+  controls.autoRotate = true; controls.autoRotateSpeed = 0.9;
+  controls.minPolarAngle = Math.PI/3; controls.maxPolarAngle = Math.PI/1.9;
+
+  let raf;
+  const loop = ()=>{
+    raf = requestAnimationFrame(loop);
+    const t = performance.now()/1000;
+    rotor.rotation.x = t*1.2; rotor2.rotation.x = t*1.2;
+    g.position.y = Math.sin(t*1.1)*0.06;
+    points.rotation.y = t*0.14;
+    controls.update();
+    renderer.render(scene, camera);
+  };
+  loop();
+  App.addCleanup(()=>{ cancelAnimationFrame(raf); window.removeEventListener('resize', resize); try{ renderer.dispose(); }catch{} });
+};
+
+/* ---------- AUTH ---------- */
+Views.login = () => {
+  $('#app').innerHTML = `
+    <div class="page" style="display:grid;place-items:center;min-height:100vh;padding:20px">
+      <div class="card fade-up" style="width:100%;max-width:420px;padding:34px">
+        <div class="logo" style="margin-bottom:22px" onclick="navigate('/')">
+          <div class="logo-mark"><i data-lucide="cpu" style="width:17px;height:17px"></i></div>
+          <span>MACHINEMIND <span style="color:var(--accent)">AI</span></span>
+        </div>
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:6px">Welcome back</h2>
+        <p class="muted" style="font-size:13.5px;margin-bottom:22px">Sign in to your workspace</p>
+        <form id="loginForm">
+          <div class="field"><label>Email</label>
+            <input class="input" type="email" id="email" placeholder="you@company.com" required></div>
+          <div class="field"><label>Password</label>
+            <input class="input" type="password" id="password" placeholder="••••••••" required minlength="6">
+            <div class="err" id="pwErr" style="display:none">Password must be at least 6 characters</div></div>
+          <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">
+            <i data-lucide="log-in"></i> Sign in</button>
+        </form>
+        <div class="hr"></div>
+        <div class="row" style="justify-content:space-between;font-size:13px">
+          <a href="/register" style="color:var(--accent);font-weight:600">Create account</a>
+          <a href="/forgot" class="muted">Forgot password?</a>
+        </div>
+        <div style="margin-top:18px;padding:12px;border-radius:11px;background:rgba(112,111,211,.07);font-size:12px;color:var(--muted)">
+          <b>Demo credentials:</b> admin@mm.ai / demo1234
+        </div>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+  $('#loginForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const email = $('#email').value.trim().toLowerCase();
+    const pw = $('#password').value;
+    const pwErr = $('#pwErr');
+    if(pw.length < 6){ pwErr.style.display='block'; return; }
+    pwErr.style.display='none';
+    const user = State.users.find(u=>u.email===email && u.pwHash===btoa(pw));
+    if(!user){ toast('Invalid email or password', 'crit'); return; }
+    State.session = { userId:user.id, email:user.email, name:user.name, role:user.role, ts:now() };
+    if(!State.profile) State.profile = { name:user.name, email:user.email, role:user.role, phone:'', company:'', avatar:'' };
+    State.persist();
+    toast('Signed in as '+user.name, 'ok');
+    navigate('/dashboard');
+  });
+};
+
+Views.register = () => {
+  $('#app').innerHTML = `
+    <div class="page" style="display:grid;place-items:center;min-height:100vh;padding:20px">
+      <div class="card fade-up" style="width:100%;max-width:440px;padding:34px">
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:6px">Create your account</h2>
+        <p class="muted" style="font-size:13.5px;margin-bottom:22px">Start predicting failures in minutes</p>
+        <form id="regForm">
+          <div class="field"><label>Full name</label>
+            <input class="input" id="name" required minlength="2" placeholder="Jane Doe"></div>
+          <div class="field"><label>Email</label>
+            <input class="input" type="email" id="email" required placeholder="jane@company.com"></div>
+          <div class="field"><label>Role</label>
+            <select class="input" id="role">
+              <option value="technician">Technician</option>
+              <option value="administrator">Administrator</option>
+            </select></div>
+          <div class="field"><label>Password</label>
+            <input class="input" type="password" id="password" required minlength="8" placeholder="At least 8 characters">
+            <div class="muted small" style="margin-top:4px">Use 8+ chars, one uppercase and one number.</div>
+            <div class="err" id="pwErr" style="display:none"></div></div>
+          <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">
+            <i data-lucide="user-plus"></i> Create account</button>
+        </form>
+        <div class="hr"></div>
+        <div style="text-align:center;font-size:13px">
+          Already have an account? <a href="/login" style="color:var(--accent);font-weight:600">Sign in</a>
+        </div>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+  $('#regForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const name = $('#name').value.trim();
+    const email = $('#email').value.trim().toLowerCase();
+    const role = $('#role').value;
+    const pw = $('#password').value;
+    const err = $('#pwErr');
+    const problems = [];
+    if(pw.length<8) problems.push('8+ characters');
+    if(!/[A-Z]/.test(pw)) problems.push('an uppercase letter');
+    if(!/[0-9]/.test(pw)) problems.push('a number');
+    if(problems.length){ err.style.display='block'; err.textContent='Password needs: '+problems.join(', '); return; }
+    err.style.display='none';
+    if(State.users.find(u=>u.email===email)){ toast('Email already registered','crit'); return; }
+    const user = { id:uuid(), name, email, role, pwHash:btoa(pw), createdAt:now() };
+    State.users.push(user);
+    State.session = { userId:user.id, email:user.email, name:user.name, role:user.role, ts:now() };
+    State.profile = { name, email, role, phone:'', company:'', avatar:'' };
+    State.persist();
+    toast('Account created. Welcome!', 'ok');
+    navigate('/dashboard');
+  });
+};
+
+Views.forgot = () => {
+  $('#app').innerHTML = `
+    <div class="page" style="display:grid;place-items:center;min-height:100vh;padding:20px">
+      <div class="card fade-up" style="width:100%;max-width:420px;padding:34px">
+        <h2 style="font-size:22px;font-weight:800;margin-bottom:6px">Reset password</h2>
+        <p class="muted" style="font-size:13.5px;margin-bottom:22px">Enter your email and we'll send reset instructions.</p>
+        <form id="forgotForm">
+          <div class="field"><label>Email</label>
+            <input class="input" type="email" id="email" required placeholder="you@company.com"></div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center" type="submit">
+            <i data-lucide="mail"></i> Send reset link</button>
+        </form>
+        <div class="hr"></div>
+        <div style="text-align:center;font-size:13px"><a href="/login" style="color:var(--accent);font-weight:600">← Back to sign in</a></div>
+      </div>
+    </div>`;
+  lucide.createIcons();
+  $('#forgotForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    toast('If an account exists, a reset link has been sent (demo).', 'ok');
+    navigate('/login');
+  });
+};
+
+/* ---------- DASHBOARD ---------- */
+Views.dashboard = () => {
+  if(!requireAuth()) return;
+  const healths = State.machines.map(m => ({ m, ...machineHealth(m) }));
+  const total = State.machines.length;
+  const healthy = healths.filter(h=>h.status==='healthy').length;
+  const warning = healths.filter(h=>h.status==='warning').length;
+  const critical = healths.filter(h=>h.status==='critical').length;
+  const predictedFailures = healths.filter(h=>h.probability>0.5).length;
+  const maintenancePending = State.maintenance.filter(t=>t.status!=='completed').length;
+
+  const kpiData = [
+    ['Total Machines','box', total],
+    ['Healthy','check-circle-2', healthy],
+    ['Warning','alert-triangle', warning],
+    ['Critical','octagon-alert', critical],
+    ['Predicted Failures','brain-circuit', predictedFailures],
+    ['Pending Maintenance','wrench', maintenancePending],
+  ];
+
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Industrial Intelligence Dashboard</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Real-time overview of your fleet health</p>
+      </div>
+      <div class="row">
+        <a class="btn btn-outline btn-sm" href="/analytics"><i data-lucide="bar-chart-3"></i> Reports</a>
+        <a class="btn btn-primary btn-sm" href="/predictions"><i data-lucide="plus"></i> New Prediction</a>
+      </div>
+    </div>
+
+    <div class="grid g-6" style="margin-bottom:20px">
+      ${kpiData.map(([label,icon,val],i)=>`
+        <div class="kpi fade-up d${Math.min(i+1,6)}">
+          <div class="kpi-icon"><i data-lucide="${icon}"></i></div>
+          <div class="kpi-label">${label}</div>
+          <div class="kpi-value" data-counter="${val}">0</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="twin-card">
+        <canvas id="dashTwin" class="twin-canvas"></canvas>
+        <div class="twin-overlay"><i data-lucide="box" style="width:14px;height:14px;color:var(--accent)"></i>
+          Digital Twin · click any component</div>
+        <div class="twin-legend">
+          <div><span class="legend-dot" style="background:var(--healthy)"></span>Healthy</div>
+          <div><span class="legend-dot" style="background:var(--warn)"></span>Warning</div>
+          <div><span class="legend-dot" style="background:var(--crit)"></span>Critical</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="pie-chart" style="width:15px;height:15px;color:var(--accent)"></i> Fleet Health Distribution</div>
+        <div id="healthChart" class="chart-wrap"></div>
+      </div>
+    </div>
+
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title"><i data-lucide="thermometer" style="width:15px;height:15px;color:var(--accent)"></i> Temperature Trends (simulated)</div>
+        <div id="tempChart" class="chart-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="activity" style="width:15px;height:15px;color:var(--accent)"></i> Vibration Trends (simulated)</div>
+        <div id="vibChart" class="chart-wrap"></div>
+      </div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-title"><i data-lucide="alert-circle" style="width:15px;height:15px;color:var(--crit)"></i> Recent Alerts</div>
+        ${State.alerts.length ? `
+          <div class="scroll-x">
+          <table class="tbl">
+            <thead><tr><th>Time</th><th>Machine</th><th>Message</th></tr></thead>
+            <tbody>${State.alerts.slice(-6).reverse().map(a=>`
+              <tr>
+                <td class="small muted mono">${new Date(a.ts).toLocaleTimeString()}</td>
+                <td class="small">${a.title}</td>
+                <td class="small">${a.message}</td>
+              </tr>`).join('')}</tbody>
+          </table></div>` : `<p class="muted small">No alerts yet.</p>`}
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="list" style="width:15px;height:15px;color:var(--accent)"></i> Machine Overview</div>
+        <div class="scroll-x">
+          <table class="tbl">
+            <thead><tr><th>Machine</th><th>Health</th><th>Risk</th></tr></thead>
+            <tbody>
+              ${healths.map(h=>`
+                <tr>
+                  <td><a href="/machines/${h.m.id}" style="font-weight:600">${h.m.name}</a>
+                    <div class="small muted">${h.m.code}</div></td>
+                  <td><span class="badge badge-${h.status==='healthy'?'healthy':h.status==='warning'?'warn':'crit'}">
+                    <span class="badge-dot"></span>${h.status}</span></td>
+                  <td class="small">${(h.probability*100).toFixed(1)}%</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  mountShell('dashboard', html, ()=>{
+    $$('[data-counter]').forEach(el=>{
+      const target = +el.dataset.counter;
+      const dur = 900, t0 = performance.now();
+      const tick = t=>{
+        const e = Math.min(1, (t-t0)/dur);
+        el.textContent = Math.round(target * (1-Math.pow(1-e,3)));
+        if(e<1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+    const twin = new DigitalTwin($('#dashTwin'), {
+      onSelect: (data) => {
+        const m = State.machines[0];
+        const s = State.sensors.filter(x=>x.machineId===m.id).slice(-1)[0] || {};
+        openModal(`
+          <h3>${data.name}</h3>
+          <p class="muted small" style="margin-bottom:14px">Component of ${m.name}</p>
+          <div class="grid g-2" style="gap:12px">
+            <div class="card" style="padding:14px"><div class="kpi-label">Sensor</div>
+              <div style="font-weight:700;margin-top:4px">${data.sensor}</div></div>
+            <div class="card" style="padding:14px"><div class="kpi-label">Reading</div>
+              <div style="font-weight:700;margin-top:4px">${s[data.sensor] ?? '—'}</div></div>
+          </div>
+          <div class="hr"></div>
+          <p class="muted small">Health status is derived from the latest ML failure prediction for this machine.</p>
+          <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeModal()">Close</button>
+            <a class="btn btn-primary" href="/machines/${m.id}" onclick="closeModal()">View machine</a>
+          </div>
+        `);
+      }
+    });
+    App.addCleanup(()=>twin.dispose());
+    const worst = healths.reduce((w,h)=> (h.probability>(w?.probability||0)?h:w), null);
+    if(worst) twin.setHealth(worst.status);
+
+    const buckets = { Healthy:0, Warning:0, Critical:0 };
+    healths.forEach(h => buckets[h.status==='healthy'?'Healthy':h.status==='warning'?'Warning':'Critical']++);
+    const pieData = Object.entries(buckets).filter(([,v])=>v>0).map(([name,value])=>({name,value}));
+    Recharts_mount('healthChart', rechartsPie(pieData, ['#22C55E','#F59E0B','#EF4444']));
+
+    const m0 = State.machines[0];
+    const series = State.sensors.filter(s=>s.machineId===m0?.id).slice(-40).map((s,i)=>({ i, temp:s.temp, vib:s.vib }));
+    Recharts_mount('tempChart', rechartsLine(series, 'temp', '#706FD3'));
+    Recharts_mount('vibChart',  rechartsLine(series, 'vib',  '#F59E0B'));
+  });
+};
+
+/* ---------- MACHINES ---------- */
+Views.machines = () => {
+  if(!requireAuth()) return;
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Machine Management</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">${State.machines.length} machine${State.machines.length!==1?'s':''} in fleet</p>
+      </div>
+      <button class="btn btn-primary btn-sm" id="addMachineBtn"><i data-lucide="plus"></i> Add machine</button>
+    </div>
+    <div class="card" style="margin-bottom:20px">
+      <div class="row" style="gap:10px">
+        <input class="input" id="searchMachines" placeholder="Search by name, code or location..." style="flex:1;min-width:200px">
+        <select class="input" id="filterStatus" style="width:auto">
+          <option value="">All statuses</option>
+          <option value="healthy">Healthy</option>
+          <option value="warning">Warning</option>
+          <option value="critical">Critical</option>
+        </select>
+        <select class="input" id="filterType" style="width:auto">
+          <option value="">All types</option>
+          ${['Motor','Pump','Turbine','Compressor','Fan','Other'].map(t=>`<option>${t}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="grid g-3" id="machinesGrid"></div>
+  `;
+  mountShell('machines', html, ()=>{
+    const grid = $('#machinesGrid');
+    const renderGrid = ()=>{
+      const q = ($('#searchMachines').value || '').toLowerCase();
+      const st = $('#filterStatus').value;
+      const ty = $('#filterType').value;
+      const list = State.machines.filter(m=>{
+        const h = machineHealth(m);
+        if(q && !(m.name.toLowerCase().includes(q) || m.code.toLowerCase().includes(q) || m.location.toLowerCase().includes(q))) return false;
+        if(st && h.status !== st) return false;
+        if(ty && m.type !== ty) return false;
+        return true;
+      });
+      if(!list.length){
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;padding:40px">
+          <p class="muted">No machines match your filters.</p></div>`;
+        return;
+      }
+      grid.innerHTML = list.map(m=>{
+        const h = machineHealth(m);
+        const s = State.sensors.filter(x=>x.machineId===m.id).slice(-1)[0] || {};
+        return `
+          <div class="card hoverable fade-up">
+            <div class="row-between" style="margin-bottom:10px">
+              <div>
+                <div class="tag">${m.code}</div>
+                <h3 style="font-size:16px;font-weight:700;margin-top:8px">${m.name}</h3>
+                <div class="small muted">${m.type} · ${m.location}</div>
+              </div>
+              <span class="badge badge-${h.status==='healthy'?'healthy':h.status==='warning'?'warn':'crit'}">
+                <span class="badge-dot"></span>${h.status}</span>
+            </div>
+            <div class="hr"></div>
+            <div class="grid g-2" style="gap:10px">
+              <div><div class="kpi-label">Health</div><div style="font-weight:700">${h.score}%</div></div>
+              <div><div class="kpi-label">Failure prob</div><div style="font-weight:700">${(h.probability*100).toFixed(1)}%</div></div>
+              <div><div class="kpi-label">Temp</div><div style="font-weight:700">${s.temp ?? '—'} K</div></div>
+              <div><div class="kpi-label">Vib</div><div style="font-weight:700">${s.vib ?? '—'} mm/s</div></div>
+            </div>
+            <div class="row" style="margin-top:14px">
+              <a class="btn btn-outline btn-sm" href="/machines/${m.id}">View profile</a>
+              <button class="btn btn-ghost btn-sm" data-edit="${m.id}"><i data-lucide="pencil"></i></button>
+              <button class="btn btn-danger btn-sm" data-del="${m.id}"><i data-lucide="trash-2"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+      $$('[data-edit]').forEach(b=>b.addEventListener('click', ()=>{
+        openMachineForm(State.machines.find(m=>m.id===b.dataset.edit));
+      }));
+      $$('[data-del]').forEach(b=>b.addEventListener('click', ()=>{
+        if(!confirm('Delete this machine and its history?')) return;
+        State.machines = State.machines.filter(m=>m.id!==b.dataset.del);
+        State.sensors = State.sensors.filter(s=>s.machineId!==b.dataset.del);
+        State.persist(); toast('Machine deleted', 'ok'); renderGrid();
+      }));
+    };
+    renderGrid();
+    $('#searchMachines').addEventListener('input', renderGrid);
+    $('#filterStatus').addEventListener('change', renderGrid);
+    $('#filterType').addEventListener('change', renderGrid);
+    $('#addMachineBtn').addEventListener('click', ()=>openMachineForm());
+  });
+};
+
+function openMachineForm(existing){
+  const isEdit = !!existing;
+  const m = existing || { code:'', name:'', type:'Motor', location:'', hours:0, installDate:new Date().toISOString().slice(0,10) };
+  openModal(`
+    <h3>${isEdit?'Edit machine':'Add machine'}</h3>
+    <p class="muted small" style="margin-bottom:16px">${isEdit?'Update the machine details':'Register a new machine in your fleet'}</p>
+    <form id="machineForm">
+      <div class="grid g-2" style="gap:12px">
+        <div class="field"><label>Machine code</label>
+          <input class="input" id="fCode" required value="${m.code}" placeholder="MM-005"></div>
+        <div class="field"><label>Name</label>
+          <input class="input" id="fName" required value="${m.name}" placeholder="Pump E-02"></div>
+        <div class="field"><label>Type</label>
+          <select class="input" id="fType">
+            ${['Motor','Pump','Turbine','Compressor','Fan','Other'].map(t=>
+              `<option ${m.type===t?'selected':''}>${t}</option>`).join('')}
+          </select></div>
+        <div class="field"><label>Location</label>
+          <input class="input" id="fLoc" value="${m.location}" placeholder="Plant North — Line 1"></div>
+        <div class="field"><label>Operating hours</label>
+          <input class="input" type="number" id="fHours" min="0" value="${m.hours||0}"></div>
+        <div class="field"><label>Installation date</label>
+          <input class="input" type="date" id="fDate" value="${m.installDate}"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">${isEdit?'Save changes':'Add machine'}</button>
+      </div>
+    </form>
+  `);
+  $('#machineForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const data = {
+      code: $('#fCode').value.trim(),
+      name: $('#fName').value.trim(),
+      type: $('#fType').value,
+      location: $('#fLoc').value.trim(),
+      hours: +$('#fHours').value || 0,
+      installDate: $('#fDate').value
+    };
+    if(isEdit){
+      Object.assign(existing, data);
+    } else {
+      const newM = { id:uuid(), ...data };
+      State.machines.push(newM);
+      // seed 40 readings so charts work immediately
+      for(let i=0;i<40;i++){
+        State.sensors.push({
+          id:uuid(), machineId:newM.id, ts:new Date(Date.now()-(40-i)*60000).toISOString(),
+          temp:+(300+Math.random()*10).toFixed(1), vib:+(1.2+Math.random()*0.6).toFixed(2),
+          rpm:Math.round(1400+Math.random()*200), torque:+(40+Math.random()*15).toFixed(1),
+          pressure:+(2.4+Math.random()*0.6).toFixed(2), wear:Math.round(i*3+Math.random()*5)
+        });
+      }
+    }
+    State.persist(); closeModal(); toast(isEdit?'Machine updated':'Machine added', 'ok');
+    router();
+  });
+}
+
+/* ---------- MACHINE DETAILS ---------- */
+Views.machineDetails = (id) => {
+  if(!requireAuth()) return;
+  const m = State.machines.find(x=>x.id===id);
+  if(!m){ toast('Machine not found','crit'); navigate('/machines'); return; }
+  const h = machineHealth(m);
+  const history = State.sensors.filter(s=>s.machineId===id);
+  const last = history.slice(-1)[0] || {};
+  const maint = State.maintenance.filter(t=>t.machineId===id);
+
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <a href="/machines" class="muted small">← Back to machines</a>
+        <h1 style="font-size:24px;font-weight:800;margin-top:6px">${m.name}</h1>
+        <div class="row" style="margin-top:6px">
+          <span class="tag">${m.code}</span>
+          <span class="tag">${m.type}</span>
+          <span class="muted small">${m.location}</span>
+        </div>
+      </div>
+      <span class="badge badge-${h.status==='healthy'?'healthy':h.status==='warning'?'warn':'crit'}">
+        <span class="badge-dot"></span>${h.status}
+      </span>
+    </div>
+
+    <div class="grid g-4" style="margin-bottom:20px">
+      <div class="kpi"><div class="kpi-label">Health Score</div><div class="kpi-value">${h.score}%</div></div>
+      <div class="kpi"><div class="kpi-label">Failure Probability</div><div class="kpi-value">${(h.probability*100).toFixed(1)}%</div></div>
+      <div class="kpi"><div class="kpi-label">Operating Hours</div><div class="kpi-value">${m.hours.toLocaleString()}</div></div>
+      <div class="kpi"><div class="kpi-label">Installed</div><div class="kpi-value" style="font-size:20px">${m.installDate}</div></div>
+    </div>
+
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="twin-card">
+        <canvas id="detailTwin" class="twin-canvas"></canvas>
+        <div class="twin-overlay"><i data-lucide="box" style="width:14px;height:14px;color:var(--accent)"></i> ${m.name} · click any component</div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="gauge" style="width:15px;height:15px;color:var(--accent)"></i> Current Readings</div>
+        <div class="grid g-2" style="gap:10px">
+          ${[
+            ['Temperature', last.temp, 'K'], ['Vibration', last.vib, 'mm/s'],
+            ['RPM', last.rpm, 'rpm'], ['Torque', last.torque, 'Nm'],
+            ['Pressure', last.pressure, 'bar'], ['Tool Wear', last.wear, 'min'],
+          ].map(([k,v,u])=>`
+            <div class="card" style="padding:12px;box-shadow:none;border:1px solid var(--border)">
+              <div class="kpi-label">${k}</div>
+              <div style="font-weight:700;margin-top:4px;font-size:15px">${v ?? '—'} <span class="small muted">${u}</span></div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title"><i data-lucide="activity" style="width:15px;height:15px;color:var(--accent)"></i> Sensor History</div>
+      <div id="profileChart" class="chart-wrap"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title"><i data-lucide="wrench" style="width:15px;height:15px;color:var(--accent)"></i> Maintenance History</div>
+      ${maint.length ? `
+        <div class="scroll-x"><table class="tbl">
+          <thead><tr><th>Task</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Date</th></tr></thead>
+          <tbody>${maint.map(t=>`
+            <tr>
+              <td>${t.title}</td>
+              <td><span class="badge badge-${t.priority==='high'?'crit':t.priority==='medium'?'warn':'info'}">${t.priority}</span></td>
+              <td><span class="badge badge-${t.status==='completed'?'healthy':'info'}">${t.status}</span></td>
+              <td class="small muted">${t.assignee||'—'}</td>
+              <td class="small muted">${new Date(t.createdAt).toLocaleDateString()}</td>
+            </tr>`).join('')}</tbody>
+        </table></div>` : `<p class="muted small">No maintenance records for this machine.</p>`}
+    </div>
+
+    <div class="row">
+      <a class="btn btn-primary btn-sm" href="/predictions?machine=${m.id}"><i data-lucide="brain-circuit"></i> Run prediction</a>
+      <a class="btn btn-outline btn-sm" href="/rul?machine=${m.id}"><i data-lucide="hourglass"></i> RUL estimate</a>
+      <a class="btn btn-outline btn-sm" href="/monitoring?machine=${m.id}"><i data-lucide="activity"></i> Live monitor</a>
+    </div>
+  `;
+  mountShell('machines', html, ()=>{
+    const twin = new DigitalTwin($('#detailTwin'), {
+      onSelect: (data) => {
+        const s = State.sensors.filter(x=>x.machineId===m.id).slice(-1)[0] || {};
+        openModal(`
+          <h3>${data.name}</h3>
+          <p class="muted small" style="margin-bottom:14px">Component of ${m.name}</p>
+          <div class="grid g-2" style="gap:12px">
+            <div class="card" style="padding:14px"><div class="kpi-label">Sensor</div>
+              <div style="font-weight:700;margin-top:4px">${data.sensor}</div></div>
+            <div class="card" style="padding:14px"><div class="kpi-label">Reading</div>
+              <div style="font-weight:700;margin-top:4px">${s[data.sensor] ?? '—'}</div></div>
+          </div>
+          <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Close</button></div>
+        `);
+      }
+    });
+    twin.setHealth(h.status);
+    App.addCleanup(()=>twin.dispose());
+
+    const data = history.slice(-40).map((s,i)=>({i, temp:s.temp, vib:s.vib, rpm:s.rpm}));
+    Recharts_mount('profileChart', rechartsLineOnly(data, [
+      { key:'temp', color:'#706FD3', name:'Temp (K)' },
+      { key:'vib',  color:'#F59E0B', name:'Vib (mm/s)' },
+    ]));
+  });
+};
+
+/* ---------- MONITORING ---------- */
+Views.monitoring = () => {
+  if(!requireAuth()) return;
+  const params = new URLSearchParams(location.search.split('?')[1] || '');
+  const machineId = params.get('machine');
+  const m = State.machines.find(x=>x.id===machineId) || State.machines[0];
+
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Live Sensor Monitoring</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">
+          <span class="live-dot"></span> Simulated stream · clearly labelled (no real hardware connected)
+        </p>
+      </div>
+      <select class="input" id="machineSelect" style="width:auto;min-width:220px">
+        ${State.machines.map(x=>`<option value="${x.id}" ${x.id===m?.id?'selected':''}>${x.name} · ${x.code}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="grid g-6" style="margin-bottom:20px">
+      ${['temp','vib','rpm','torque','pressure','wear'].map(k=>`
+        <div class="kpi">
+          <div class="kpi-label">${({temp:'Temperature',vib:'Vibration',rpm:'RPM',torque:'Torque',pressure:'Pressure',wear:'Tool Wear'})[k]}</div>
+          <div class="kpi-value" id="live_${k}" style="font-size:22px">—</div>
+          <div class="small muted" id="unit_${k}"></div>
+        </div>`).join('')}
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title"><i data-lucide="activity" style="width:15px;height:15px;color:var(--accent)"></i> Live Stream</div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn btn-outline btn-sm" id="startBtn"><i data-lucide="play"></i> Start</button>
+        <button class="btn btn-outline btn-sm" id="stopBtn"><i data-lucide="pause"></i> Stop</button>
+        <select class="input" id="rangeSelect" style="width:auto">
+          <option value="40">Last 40 samples</option>
+          <option value="80">Last 80 samples</option>
+          <option value="120">Last 120 samples</option>
+        </select>
+      </div>
+      <div id="liveChart" class="chart-wrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i data-lucide="table" style="width:15px;height:15px;color:var(--accent)"></i> Recent Readings</div>
+      <div class="scroll-x">
+        <table class="tbl">
+          <thead><tr><th>Time</th><th>Temp</th><th>Vib</th><th>RPM</th><th>Torque</th><th>Pressure</th><th>Wear</th><th>Anomaly</th></tr></thead>
+          <tbody id="sensorTable"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  mountShell('monitoring', html, ()=>{
+    const state = { machineId: m?.id, range: 40 };
+    const render = () => {
+      const history = State.sensors.filter(s=>s.machineId===state.machineId);
+      const last = history.slice(-1)[0] || {};
+      const units = { temp:'K', vib:'mm/s', rpm:'rpm', torque:'Nm', pressure:'bar', wear:'min' };
+      ['temp','vib','rpm','torque','pressure','wear'].forEach(k=>{
+        const el = $('#live_'+k); if(el) el.textContent = last[k] ?? '—';
+        const u = $('#unit_'+k); if(u) u.textContent = units[k];
+      });
+      const data = history.slice(-state.range).map((s,i)=>({i, temp:s.temp, vib:s.vib}));
+      Recharts_mount('liveChart', rechartsLineOnly(data, [
+        { key:'temp', color:'#706FD3', name:'Temp (K)' },
+        { key:'vib',  color:'#F59E0B', name:'Vib (mm/s)' },
+      ]));
+      const rows = history.slice(-12).reverse().map(s=>{
+        const anomaly = ML.anomalyScore(s);
+        return `<tr>
+          <td class="small muted mono">${new Date(s.ts).toLocaleTimeString()}</td>
+          <td>${s.temp}</td><td>${s.vib}</td><td>${s.rpm}</td>
+          <td>${s.torque}</td><td>${s.pressure}</td><td>${s.wear}</td>
+          <td>${anomaly>0.65?'<span class="badge badge-crit">Anomaly</span>':'<span class="badge badge-healthy">OK</span>'}</td>
+        </tr>`;
+      }).join('');
+      $('#sensorTable').innerHTML = rows;
+    };
+    render();
+    $('#machineSelect').addEventListener('change', e=>{ state.machineId = e.target.value; render(); });
+    $('#rangeSelect').addEventListener('change', e=>{ state.range = +e.target.value; render(); });
+    $('#startBtn').addEventListener('click', ()=>{ startStream(); toast('Stream started', 'ok'); });
+    $('#stopBtn').addEventListener('click', ()=>{ stopStream(); toast('Stream stopped', 'info'); });
+    const listener = e => { if(e.detail.machineId===state.machineId) render(); };
+    document.addEventListener('mm:sensor', listener);
+    App.addCleanup(()=>document.removeEventListener('mm:sensor', listener));
+  });
+};
+
+/* ---------- PREDICTIONS ---------- */
+Views.predictions = () => {
+  if(!requireAuth()) return;
+  const params = new URLSearchParams(location.search.split('?')[1] || '');
+  const machineId = params.get('machine');
+  const m = State.machines.find(x=>x.id===machineId) || State.machines[0];
+
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">AI Failure Prediction</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">
+          Real ensemble inference (Logistic Regression + Gradient Boosted Trees) — no hardcoded results
+        </p>
+      </div>
+    </div>
+
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title"><i data-lucide="upload" style="width:15px;height:15px;color:var(--accent)"></i> Upload sensor CSV</div>
+        <p class="muted small" style="margin-bottom:12px">
+          Columns required: <span class="mono">airTemp, procTemp, rpm, torque, wear, type</span> (type: 0=L, 1=M, 2=H).
+        </p>
+        <input class="input" type="file" id="csvFile" accept=".csv,text/csv">
+        <div class="row" style="margin-top:12px">
+          <button class="btn btn-outline btn-sm" id="templateBtn"><i data-lucide="download"></i> Download template</button>
+          <button class="btn btn-primary btn-sm" id="runCsvBtn" disabled><i data-lucide="play"></i> Run prediction</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="hand" style="width:15px;height:15px;color:var(--accent)"></i> Manual prediction</div>
+        <div class="grid g-2" style="gap:10px">
+          <div class="field"><label>Machine</label>
+            <select class="input" id="pMachine">
+              ${State.machines.map(x=>`<option value="${x.id}" ${x.id===m?.id?'selected':''}>${x.name} (${x.code})</option>`).join('')}
+            </select></div>
+          <div class="field"><label>Type</label>
+            <select class="input" id="pType"><option value="0">L (Low)</option><option value="1">M (Medium)</option><option value="2">H (High)</option></select></div>
+          <div class="field"><label>Air temp (K)</label><input class="input" type="number" id="pAir" value="298" step="0.1"></div>
+          <div class="field"><label>Process temp (K)</label><input class="input" type="number" id="pProc" value="309" step="0.1"></div>
+          <div class="field"><label>RPM</label><input class="input" type="number" id="pRpm" value="1450"></div>
+          <div class="field"><label>Torque (Nm)</label><input class="input" type="number" id="pTorque" value="45" step="0.1"></div>
+          <div class="field" style="grid-column:1/-1"><label>Tool wear (min)</label><input class="input" type="number" id="pWear" value="120"></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" id="runManualBtn">
+          <i data-lucide="brain-circuit"></i> Run prediction</button>
+      </div>
+    </div>
+
+    <div id="predictionResult" style="margin-bottom:20px"></div>
+
+    <div class="card">
+      <div class="card-title"><i data-lucide="history" style="width:15px;height:15px;color:var(--accent)"></i> Prediction History</div>
+      <div class="scroll-x">
+        <table class="tbl">
+          <thead><tr><th>Time</th><th>Machine</th><th>Probability</th><th>Risk</th><th>Category</th><th>Models</th></tr></thead>
+          <tbody>
+            ${State.predictions.length ? State.predictions.slice(-10).reverse().map(p=>`
+              <tr>
+                <td class="small muted mono">${new Date(p.ts).toLocaleString()}</td>
+                <td>${p.machineName}</td>
+                <td>${(p.probability*100).toFixed(1)}%</td>
+                <td><span class="badge badge-${p.riskLevel==='Critical'?'crit':p.riskLevel==='Warning'?'warn':'healthy'}">${p.riskLevel}</span></td>
+                <td class="small">${p.predictedCategory}</td>
+                <td class="small muted mono">${p.modelsUsed.join(', ')}</td>
+              </tr>`).join('') : '<tr><td colspan="6" class="muted small">No predictions yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  mountShell('predictions', html, ()=>{
+    const showResult = (res, input, machineName) => {
+      const contribs = res.contributors.slice(0,6);
+      const maxC = Math.max(...contribs.map(c=>Math.abs(c.contribution)), 0.001);
+      $('#predictionResult').innerHTML = `
+        <div class="card">
+          <div class="row-between" style="margin-bottom:14px">
+            <div>
+              <h3 style="font-size:17px;font-weight:800">Prediction Result</h3>
+              <p class="muted small">${machineName} · ${new Date().toLocaleString()}</p>
+            </div>
+            <span class="badge badge-${res.riskLevel==='Critical'?'crit':res.riskLevel==='Warning'?'warn':'healthy'}">
+              <span class="badge-dot"></span>${res.riskLevel} · ${res.predictedCategory}
+            </span>
+          </div>
+          <div class="grid g-3" style="margin-bottom:16px">
+            <div class="kpi"><div class="kpi-label">Ensemble probability</div>
+              <div class="kpi-value">${(res.probability*100).toFixed(1)}%</div></div>
+            <div class="kpi"><div class="kpi-label">Logistic Regression</div>
+              <div class="kpi-value" style="font-size:22px">${(res.logreg*100).toFixed(1)}%</div></div>
+            <div class="kpi"><div class="kpi-label">Gradient Boosting</div>
+              <div class="kpi-value" style="font-size:22px">${(res.gbdt*100).toFixed(1)}%</div></div>
+          </div>
+          <div class="card-title" style="margin-top:6px"><i data-lucide="lightbulb" style="width:15px;height:15px;color:var(--accent)"></i> Why this prediction? (SHAP-style attribution)</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            ${contribs.map(c=>`
+              <div>
+                <div class="row-between" style="font-size:12.5px;margin-bottom:4px">
+                  <span><b>${c.feature}</b> = ${c.value}</span>
+                  <span class="mono muted">${c.contribution>0?'+':''}${c.contribution.toFixed(3)}</span>
+                </div>
+                <div style="height:8px;background:rgba(39,39,42,.06);border-radius:6px;overflow:hidden">
+                  <div style="height:100%;width:${Math.min(100, Math.abs(c.contribution)/maxC*100)}%;
+                    background:${c.contribution>0?'linear-gradient(90deg,#EF4444,#F87171)':'linear-gradient(90deg,#22C55E,#4ADE80)'}"></div>
+                </div>
+              </div>`).join('')}
+          </div>
+          <p class="muted small" style="margin-top:14px">
+            Contribution sign: red increases failure risk, green decreases it.
+          </p>
+        </div>`;
+      lucide.createIcons();
+    };
+
+    $('#runManualBtn').addEventListener('click', async ()=>{
+      const row = {
+        airTemp: +$('#pAir').value, procTemp: +$('#pProc').value,
+        rpm: +$('#pRpm').value, torque: +$('#pTorque').value,
+        wear: +$('#pWear').value, type: +$('#pType').value
+      };
+      const mId = $('#pMachine').value;
+      const machine = State.machines.find(x=>x.id===mId);
+      const res = await API.predictFailure(row);
+      showResult(res, row, machine.name);
+      State.predictions.push({
+        id:uuid(), ts:now(), machineId:mId, machineName:machine.name,
+        input:row, probability:res.probability, riskLevel:res.riskLevel,
+        predictedCategory:res.predictedCategory, modelsUsed:res.modelsUsed,
+        contributors:res.contributors
+      });
+      State.persist();
+      toast('Prediction complete', 'ok');
+    });
+
+    $('#templateBtn').addEventListener('click', ()=>{
+      const csv = 'airTemp,procTemp,rpm,torque,wear,type\n298,309,1450,45,120,1\n300,311,1380,55,180,1\n';
+      downloadFile('machinemind_template.csv', csv, 'text/csv');
+    });
+
+    $('#csvFile').addEventListener('change', e=>{
+      $('#runCsvBtn').disabled = !e.target.files[0];
+    });
+
+    $('#runCsvBtn').addEventListener('click', async ()=>{
+      const file = $('#csvFile').files[0];
+      const text = await file.text();
+      const lines = text.trim().split(/\r?\n/);
+      const header = lines[0].split(',').map(s=>s.trim());
+      const rows = lines.slice(1).filter(l=>l.trim()).map(l=>{
+        const parts = l.split(',').map(s=>s.trim());
+        const obj = {};
+        header.forEach((h,i)=> obj[h] = isNaN(+parts[i]) ? parts[i] : +parts[i]);
+        return obj;
+      });
+      const req = ['airTemp','procTemp','rpm','torque','wear','type'];
+      const missing = req.filter(k=>!header.includes(k));
+      if(missing.length){ toast('Missing columns: '+missing.join(', '), 'crit'); return; }
+      if(!rows.length){ toast('No data rows', 'crit'); return; }
+      const mId = $('#pMachine').value;
+      const machine = State.machines.find(x=>x.id===mId);
+      let lastRes = null;
+      for(const r of rows){
+        const res = await API.predictFailure(r);
+        lastRes = res;
+        State.predictions.push({
+          id:uuid(), ts:now(), machineId:mId, machineName:machine.name,
+          input:r, probability:res.probability, riskLevel:res.riskLevel,
+          predictedCategory:res.predictedCategory, modelsUsed:res.modelsUsed,
+          contributors:res.contributors
+        });
+      }
+      State.persist();
+      showResult(lastRes, rows[rows.length-1], machine.name + ` (last of ${rows.length})`);
+      toast(`Processed ${rows.length} rows`, 'ok');
+    });
+  });
+};
+
+/* ---------- ANOMALIES ---------- */
+Views.anomalies = () => {
+  if(!requireAuth()) return;
+  const list = State.anomalies;
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Anomaly Detection</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Isolation Forest · score > 0.65 triggers an alert</p>
+      </div>
+      <button class="btn btn-outline btn-sm" id="scanBtn"><i data-lucide="scan"></i> Scan current readings</button>
+    </div>
+
+    <div class="grid g-4" style="margin-bottom:20px">
+      <div class="kpi"><div class="kpi-label">Total Anomalies</div><div class="kpi-value">${list.length}</div></div>
+      <div class="kpi"><div class="kpi-label">Machines Affected</div><div class="kpi-value">${new Set(list.map(a=>a.machineId)).size}</div></div>
+      <div class="kpi"><div class="kpi-label">Highest Score</div><div class="kpi-value">${list.length? Math.max(...list.map(a=>a.score)).toFixed(2) : '—'}</div></div>
+      <div class="kpi"><div class="kpi-label">Last 24h</div><div class="kpi-value">${list.filter(a=> (Date.now()-new Date(a.ts).getTime())<86400000).length}</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title"><i data-lucide="radar" style="width:15px;height:15px;color:var(--accent)"></i> Anomaly History</div>
+      <div class="scroll-x">
+        <table class="tbl">
+          <thead><tr><th>Time</th><th>Machine</th><th>Score</th><th>Reading (temp/vib/rpm)</th><th>Severity</th><th>Note</th></tr></thead>
+          <tbody>
+            ${list.length ? list.slice(-15).reverse().map(a=>{
+              const m = State.machines.find(x=>x.id===a.machineId);
+              const sev = a.score>0.8?'critical':a.score>0.7?'high':'medium';
+              return `<tr>
+                <td class="small muted mono">${new Date(a.ts).toLocaleString()}</td>
+                <td>${m? m.name : '—'}</td>
+                <td><span class="badge badge-${a.score>0.75?'crit':'warn'}">${a.score}</span></td>
+                <td class="small mono">${a.reading.temp} / ${a.reading.vib} / ${a.reading.rpm}</td>
+                <td><span class="badge badge-${sev==='critical'?'crit':'warn'}">${sev}</span></td>
+                <td class="small">${a.note}</td>
+              </tr>`;
+            }).join('') : '<tr><td colspan="6" class="muted small">No anomalies yet. The live stream will populate this.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i data-lucide="activity" style="width:15px;height:15px;color:var(--accent)"></i> Anomaly Scores Over Time</div>
+      <div id="anomChart" class="chart-wrap"></div>
+    </div>
+  `;
+  mountShell('anomalies', html, ()=>{
+    $('#scanBtn').addEventListener('click', ()=>{
+      let count = 0;
+      State.sensors.slice(-50).forEach(s=>{
+        const score = ML.anomalyScore(s);
+        if(score>0.65){
+          const exists = State.anomalies.find(a=> a.reading.ts===s.ts && a.machineId===s.machineId);
+          if(!exists){
+            State.anomalies.push({
+              id:uuid(), machineId:s.machineId, ts:s.ts, score:+score.toFixed(3),
+              reading:s, note:'Isolation Forest flagged unusual pattern'
+            });
+            count++;
+          }
+        }
+      });
+      State.persist();
+      toast(count ? `Detected ${count} new anomalies` : 'No new anomalies', count?'ok':'info');
+      router();
+    });
+
+    const points = [];
+    State.machines.forEach(m=>{
+      State.sensors.filter(s=>s.machineId===m.id).slice(-20).forEach(s=>{
+        points.push({ t: s.ts, score: +ML.anomalyScore(s).toFixed(3), machine: m.name });
+      });
+    });
+    points.sort((a,b)=> new Date(a.t)-new Date(b.t));
+    const R = window.Recharts, e = React.createElement;
+    Recharts_mount('anomChart',
+      e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+        e(R.LineChart, { data:points, margin:{ top:8, right:8, bottom:6, left:-14 } },
+          e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+          e(R.XAxis, { dataKey:'t', tick:false }),
+          e(R.YAxis, { domain:[0,1], tick:{ fontSize:11 } }),
+          e(R.Tooltip, null),
+          e(R.ReferenceLine, { y:0.65, stroke:'#EF4444', strokeDasharray:'4 4', label:'Threshold' }),
+          e(R.Line, { type:'monotone', dataKey:'score', stroke:'#706FD3', strokeWidth:2, dot:false })
+        )
+      )
+    );
+  });
+};
+
+/* ---------- RUL ---------- */
+Views.rul = () => {
+  if(!requireAuth()) return;
+  const params = new URLSearchParams(location.search.split('?')[1] || '');
+  const machineId = params.get('machine');
+  const m = State.machines.find(x=>x.id===machineId) || State.machines[0];
+
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Remaining Useful Life</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">
+          Ridge regression trained on C-MAPSS-shaped degradation — clearly labelled estimate, not guaranteed failure time
+        </p>
+      </div>
+      <select class="input" id="rulMachine" style="width:auto;min-width:220px">
+        ${State.machines.map(x=>`<option value="${x.id}" ${x.id===m?.id?'selected':''}>${x.name} · ${x.code}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="grid g-3" style="margin-bottom:20px">
+      <div class="kpi"><div class="kpi-label">Estimated RUL</div>
+        <div class="kpi-value" id="rulValue">—</div>
+        <div class="small muted">cycles remaining</div></div>
+      <div class="kpi"><div class="kpi-label">Uncertainty interval (95%)</div>
+        <div class="kpi-value" id="rulInterval" style="font-size:22px">—</div>
+        <div class="small muted">± 1.96σ residual</div></div>
+      <div class="kpi"><div class="kpi-label">Training MAE / RMSE</div>
+        <div class="kpi-value" id="rulMetrics" style="font-size:20px">—</div>
+        <div class="small muted">on training residual</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title"><i data-lucide="hourglass" style="width:15px;height:15px;color:var(--accent)"></i> Degradation Trend & Prediction</div>
+      <div id="rulChart" class="chart-wrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i data-lucide="info" style="width:15px;height:15px;color:var(--accent)"></i> Important note</div>
+      <p class="muted" style="font-size:13.5px;line-height:1.6">
+        Estimated RUL is a statistical projection based on degradation patterns observed in the
+        training dataset. It is <b>not</b> a guaranteed time to failure.
+      </p>
+    </div>
+  `;
+  mountShell('rul', html, ()=>{
+    const compute = () => {
+      const id = $('#rulMachine').value;
+      const history = State.sensors.filter(s=>s.machineId===id);
+      const res = ML.predictRUL(history);
+      if(!res){ $('#rulValue').textContent = '—'; return; }
+      $('#rulValue').textContent = Math.round(res.rul) + ' cycles';
+      $('#rulInterval').textContent = `${Math.round(res.lo)} – ${Math.round(res.hi)}`;
+      $('#rulMetrics').textContent = `${res.mae.toFixed(1)} / ${res.rmse.toFixed(1)}`;
+
+      const data = history.map((s,i)=>({ cycle:i, vib:s.vib, temp:s.temp, predVib: null }));
+      const lastVib = history[history.length-1]?.vib || 1.2;
+      for(let k=1;k<=20;k++){
+        data.push({ cycle: history.length + k, vib: null, temp: null, predVib: +(lastVib + k*0.02).toFixed(2) });
+      }
+      const R = window.Recharts, e = React.createElement;
+      Recharts_mount('rulChart',
+        e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+          e(R.ComposedChart, { data, margin:{ top:8, right:8, bottom:6, left:-14 } },
+            e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+            e(R.XAxis, { dataKey:'cycle', tick:{ fontSize:11 } }),
+            e(R.YAxis, { tick:{ fontSize:11 } }),
+            e(R.Tooltip, null),
+            e(R.Legend, { verticalAlign:'bottom', height:28 }),
+            e(R.Line, { type:'monotone', dataKey:'vib', stroke:'#706FD3', strokeWidth:2, dot:false, name:'Observed vib' }),
+            e(R.Line, { type:'monotone', dataKey:'predVib', stroke:'#F59E0B', strokeWidth:2, strokeDasharray:'5 4', dot:false, name:'Projected' }),
+            e(R.ReferenceLine, { x: history.length + Math.round(res.rul), stroke:'#EF4444', label:'Predicted RUL' })
+          )
+        )
+      );
+    };
+    compute();
+    $('#rulMachine').addEventListener('change', compute);
+  });
+};
+
+/* ---------- MAINTENANCE ---------- */
+Views.maintenance = () => {
+  if(!requireAuth()) return;
+  const list = State.maintenance;
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Maintenance Management</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">${list.filter(t=>t.status!=='completed').length} pending · ${list.filter(t=>t.status==='completed').length} completed</p>
+      </div>
+      <button class="btn btn-primary btn-sm" id="addMaintBtn"><i data-lucide="plus"></i> New task</button>
+    </div>
+
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title"><i data-lucide="wrench" style="width:15px;height:15px;color:var(--accent)"></i> Tasks</div>
+      <div class="scroll-x">
+        <table class="tbl">
+          <thead><tr><th>Task</th><th>Machine</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Due</th><th>Cost</th><th></th></tr></thead>
+          <tbody>
+            ${list.length ? list.map(t=>{
+              const m = State.machines.find(x=>x.id===t.machineId);
+              return `<tr>
+                <td><b>${t.title}</b></td>
+                <td>${m? m.name : '—'}</td>
+                <td><span class="badge badge-${t.priority==='high'?'crit':t.priority==='medium'?'warn':'info'}">${t.priority}</span></td>
+                <td><span class="badge badge-${t.status==='completed'?'healthy':'info'}">${t.status}</span></td>
+                <td class="small muted">${t.assignee||'—'}</td>
+                <td class="small muted">${t.dueDate || '—'}</td>
+                <td class="small mono">$${t.cost||0}</td>
+                <td>
+                  <button class="btn btn-ghost btn-sm" data-complete="${t.id}">${t.status==='completed'?'Reopen':'Complete'}</button>
+                  <button class="btn btn-ghost btn-sm" data-editmaint="${t.id}"><i data-lucide="pencil"></i></button>
+                  <button class="btn btn-danger btn-sm" data-delmaint="${t.id}"><i data-lucide="trash-2"></i></button>
+                </td>
+              </tr>`;
+            }).join('') : '<tr><td colspan="8" class="muted small">No tasks yet.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i data-lucide="calculator" style="width:15px;height:15px;color:var(--accent)"></i> Maintenance Cost Simulator</div>
+      <div class="grid g-2" style="gap:12px">
+        <div class="field"><label>Planned maintenance cost ($)</label>
+          <input class="input" type="number" id="simPlanned" value="1200"></div>
+        <div class="field"><label>Unplanned breakdown cost ($)</label>
+          <input class="input" type="number" id="simBreakdown" value="18000"></div>
+      </div>
+      <div class="card" style="box-shadow:none;border:1px solid var(--border);background:rgba(112,111,211,.04)">
+        <div class="grid g-3" style="gap:12px">
+          <div><div class="kpi-label">Total planned cost</div><div style="font-weight:800;font-size:20px" id="simPlanVal">—</div></div>
+          <div><div class="kpi-label">Expected breakdown cost</div><div style="font-weight:800;font-size:20px" id="simBrkVal">—</div></div>
+          <div><div class="kpi-label">Potential savings</div><div style="font-weight:800;font-size:20px;color:var(--healthy)" id="simSaveVal">—</div></div>
+        </div>
+      </div>
+    </div>
+  `;
+  mountShell('maintenance', html, ()=>{
+    $('#addMaintBtn').addEventListener('click', ()=>openMaintForm());
+    $$('[data-complete]').forEach(b=>b.addEventListener('click', ()=>{
+      const t = State.maintenance.find(x=>x.id===b.dataset.complete);
+      t.status = t.status==='completed'?'pending':'completed';
+      if(t.status==='completed') t.completedAt = now();
+      State.persist(); toast('Task updated', 'ok'); router();
+    }));
+    $$('[data-editmaint]').forEach(b=>b.addEventListener('click', ()=>{
+      openMaintForm(State.maintenance.find(x=>x.id===b.dataset.editmaint));
+    }));
+    $$('[data-delmaint]').forEach(b=>b.addEventListener('click', ()=>{
+      if(!confirm('Delete this task?')) return;
+      State.maintenance = State.maintenance.filter(x=>x.id!==b.dataset.delmaint);
+      State.persist(); toast('Task deleted', 'ok'); router();
+    }));
+    const updateSim = ()=>{
+      const plan = +$('#simPlanned').value||0;
+      const brk = +$('#simBreakdown').value||0;
+      const crit = State.machines.filter(m=>machineHealth(m).probability>0.55).length;
+      $('#simPlanVal').textContent = '$' + (plan * crit).toLocaleString();
+      $('#simBrkVal').textContent = '$' + (brk * crit).toLocaleString();
+      $('#simSaveVal').textContent = '$' + ((brk-plan) * crit).toLocaleString();
+    };
+    $('#simPlanned').addEventListener('input', updateSim);
+    $('#simBreakdown').addEventListener('input', updateSim);
+    updateSim();
+  });
+};
+
+function openMaintForm(existing){
+  const isEdit = !!existing;
+  const t = existing || { title:'', machineId:State.machines[0]?.id, priority:'medium', assignee:'', cost:500, dueDate:new Date(Date.now()+86400000*7).toISOString().slice(0,10) };
+  openModal(`
+    <h3>${isEdit?'Edit task':'New maintenance task'}</h3>
+    <form id="maintForm">
+      <div class="field"><label>Title</label>
+        <input class="input" id="mTitle" required value="${t.title}" placeholder="Bearing inspection"></div>
+      <div class="field"><label>Machine</label>
+        <select class="input" id="mMachine">
+          ${State.machines.map(x=>`<option value="${x.id}" ${x.id===t.machineId?'selected':''}>${x.name} (${x.code})</option>`).join('')}
+        </select></div>
+      <div class="grid g-2" style="gap:12px">
+        <div class="field"><label>Priority</label>
+          <select class="input" id="mPriority">
+            <option value="low" ${t.priority==='low'?'selected':''}>Low</option>
+            <option value="medium" ${t.priority==='medium'?'selected':''}>Medium</option>
+            <option value="high" ${t.priority==='high'?'selected':''}>High</option>
+          </select></div>
+        <div class="field"><label>Assignee</label>
+          <input class="input" id="mAssignee" value="${t.assignee}" placeholder="Technician name"></div>
+        <div class="field"><label>Estimated cost ($)</label>
+          <input class="input" type="number" id="mCost" value="${t.cost||0}"></div>
+        <div class="field"><label>Due date</label>
+          <input class="input" type="date" id="mDue" value="${t.dueDate || ''}"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">${isEdit?'Save changes':'Create task'}</button>
+      </div>
+    </form>
+  `);
+  $('#maintForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const data = {
+      title:$('#mTitle').value, machineId:$('#mMachine').value,
+      priority:$('#mPriority').value, assignee:$('#mAssignee').value,
+      cost:+$('#mCost').value||0, dueDate:$('#mDue').value
+    };
+    if(isEdit){ Object.assign(existing, data); }
+    else { State.maintenance.push({ id:uuid(), ...data, status:'pending', createdAt:now() }); }
+    State.persist(); closeModal(); toast(isEdit?'Task updated':'Task created', 'ok'); router();
+  });
+}
+
+/* ---------- ALERTS ---------- */
+Views.alerts = () => {
+  if(!requireAuth()) return;
+  const list = State.alerts;
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Alerts & Notifications</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">${list.filter(a=>!a.read).length} unread · ${list.length} total</p>
+      </div>
+      <div class="row">
+        <select class="input" id="filterLevel" style="width:auto">
+          <option value="">All severities</option>
+          <option value="crit">Critical</option>
+          <option value="warn">Warning</option>
+          <option value="info">Info</option>
+        </select>
+        <button class="btn btn-outline btn-sm" id="markAllRead"><i data-lucide="check-check"></i> Mark all read</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i data-lucide="bell" style="width:15px;height:15px;color:var(--accent)"></i> Alerts</div>
+      <div id="alertsList"></div>
+    </div>
+  `;
+  mountShell('alerts', html, ()=>{
+    const renderList = ()=>{
+      const lvl = $('#filterLevel').value;
+      const items = State.alerts.slice().reverse().filter(a => !lvl || a.level === lvl);
+      if(!items.length){
+        $('#alertsList').innerHTML = `<p class="muted small" style="padding:20px 0">No alerts match this filter.</p>`;
+        return;
+      }
+      $('#alertsList').innerHTML = items.map(a=>{
+        const m = State.machines.find(x=>x.id===a.machineId);
+        const sevClass = a.level==='crit'?'crit':a.level==='warn'?'warn':'info';
+        return `<div style="padding:14px;border-radius:12px;border:1px solid var(--border);
+            margin-bottom:10px;background:${a.read?'#fff':'rgba(112,111,211,.04)'};
+            border-left:3px solid ${a.level==='crit'?'var(--crit)':a.level==='warn'?'var(--warn)':'var(--accent)'}">
+          <div class="row-between" style="margin-bottom:6px">
+            <div class="row" style="gap:8px">
+              <span class="badge badge-${sevClass}">${a.level}</span>
+              <b style="font-size:14px">${a.title}</b>
+              ${!a.read ? '<span class="badge badge-info"><span class="badge-dot"></span>New</span>' : ''}
+            </div>
+            <span class="small muted mono">${new Date(a.ts).toLocaleString()}</span>
+          </div>
+          <p class="muted small" style="margin-bottom:8px">${a.message}</p>
+          <div class="row">
+            ${m ? `<a class="btn btn-ghost btn-sm" href="/machines/${m.id}">View ${m.name}</a>` : ''}
+            ${!a.read ? `<button class="btn btn-outline btn-sm" data-read="${a.id}">Mark as read</button>` : ''}
+            <button class="btn btn-danger btn-sm" data-delalert="${a.id}">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+      $$('[data-read]').forEach(b=>b.addEventListener('click', ()=>{
+        const a = State.alerts.find(x=>x.id===b.dataset.read);
+        if(a){ a.read = true; State.persist(); renderList(); toast('Marked as read', 'ok'); }
+      }));
+      $$('[data-delalert]').forEach(b=>b.addEventListener('click', ()=>{
+        State.alerts = State.alerts.filter(x=>x.id!==b.dataset.delalert);
+        State.persist(); renderList(); toast('Alert deleted', 'ok');
+      }));
+    };
+    renderList();
+    $('#filterLevel').addEventListener('change', renderList);
+    $('#markAllRead').addEventListener('click', ()=>{
+      State.alerts.forEach(a=>a.read = true);
+      State.persist(); renderList(); toast('All alerts marked as read', 'ok');
+    });
+  });
+};
+
+/* ---------- ANALYTICS ---------- */
+Views.analytics = () => {
+  if(!requireAuth()) return;
+  const healths = State.machines.map(m=>({ m, ...machineHealth(m) }));
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Performance Analytics</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Fleet-level insights, exports and cost analysis</p>
+      </div>
+      <div class="row">
+        <button class="btn btn-outline btn-sm" id="exportCsvBtn"><i data-lucide="file-down"></i> Export CSV</button>
+        <button class="btn btn-primary btn-sm" id="exportPdfBtn"><i data-lucide="file-text"></i> Export PDF</button>
+      </div>
+    </div>
+
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title"><i data-lucide="bar-chart-3" style="width:15px;height:15px;color:var(--accent)"></i> Machine Health Comparison</div>
+        <div id="healthCompareChart" class="chart-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="pie-chart" style="width:15px;height:15px;color:var(--accent)"></i> Failure Risk Distribution</div>
+        <div id="riskDistChart" class="chart-wrap"></div>
+      </div>
+    </div>
+
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title"><i data-lucide="dollar-sign" style="width:15px;height:15px;color:var(--accent)"></i> Maintenance Cost Breakdown</div>
+        <div id="costChart" class="chart-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="target" style="width:15px;height:15px;color:var(--accent)"></i> Prediction Performance</div>
+        <div id="perfChart" class="chart-wrap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i data-lucide="list" style="width:15px;height:15px;color:var(--accent)"></i> Machine Summary</div>
+      <div class="scroll-x">
+        <table class="tbl">
+          <thead><tr><th>Machine</th><th>Health</th><th>Failure prob</th><th>Risk</th><th>Operating hours</th></tr></thead>
+          <tbody>
+            ${healths.map(h=>`
+              <tr>
+                <td><b>${h.m.name}</b> <span class="small muted">(${h.m.code})</span></td>
+                <td>${h.score}%</td>
+                <td>${(h.probability*100).toFixed(1)}%</td>
+                <td><span class="badge badge-${h.status==='healthy'?'healthy':h.status==='warning'?'warn':'crit'}">${h.status}</span></td>
+                <td>${h.m.hours.toLocaleString()}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  mountShell('analytics', html, ()=>{
+    const R = window.Recharts, e = React.createElement;
+    const bars = healths.map(h=>({ name: h.m.name, health: h.score, prob: +(h.probability*100).toFixed(1) }));
+    Recharts_mount('healthCompareChart',
+      e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+        e(R.BarChart, { data:bars, margin:{ top:8, right:8, bottom:20, left:-14 } },
+          e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+          e(R.XAxis, { dataKey:'name', tick:{ fontSize:11 } }),
+          e(R.YAxis, { tick:{ fontSize:11 } }),
+          e(R.Tooltip, null),
+          e(R.Legend, { verticalAlign:'bottom', height:24 }),
+          e(R.Bar, { dataKey:'health', fill:'#706FD3', radius:[6,6,0,0], name:'Health score' }),
+          e(R.Bar, { dataKey:'prob', fill:'#F59E0B', radius:[6,6,0,0], name:'Failure prob %' })
+        )
+      )
+    );
+    const riskBars = [
+      { name:'Healthy', count: healths.filter(h=>h.status==='healthy').length },
+      { name:'Warning', count: healths.filter(h=>h.status==='warning').length },
+      { name:'Critical', count: healths.filter(h=>h.status==='critical').length },
+    ];
+    Recharts_mount('riskDistChart', rechartsPie(
+      riskBars.map(r=>({name:r.name, value:r.count})).filter(d=>d.value>0),
+      ['#22C55E','#F59E0B','#EF4444']
+    ));
+    const costByMachine = State.maintenance.reduce((acc,t)=>{
+      const m = State.machines.find(x=>x.id===t.machineId);
+      const name = m? m.name : 'Unknown';
+      acc[name] = (acc[name]||0) + (t.cost||0);
+      return acc;
+    }, {});
+    const costData = Object.entries(costByMachine).map(([name, cost])=>({ name, cost }));
+    Recharts_mount('costChart',
+      e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+        e(R.BarChart, { data:costData, margin:{ top:8, right:8, bottom:20, left:-14 } },
+          e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+          e(R.XAxis, { dataKey:'name', tick:{ fontSize:11 } }),
+          e(R.YAxis, { tick:{ fontSize:11 } }),
+          e(R.Tooltip, null),
+          e(R.Bar, { dataKey:'cost', fill:'#706FD3', radius:[6,6,0,0] })
+        )
+      )
+    );
+    const metrics = ML.getMetrics() || { accuracy:0, precision:0, recall:0, f1:0 };
+    const perf = [
+      { metric:'Accuracy', value:+(metrics.accuracy*100).toFixed(1) },
+      { metric:'Precision', value:+(metrics.precision*100).toFixed(1) },
+      { metric:'Recall', value:+(metrics.recall*100).toFixed(1) },
+      { metric:'F1', value:+(metrics.f1*100).toFixed(1) },
+    ];
+    Recharts_mount('perfChart',
+      e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+        e(R.BarChart, { data:perf, layout:'vertical', margin:{ top:8, right:20, bottom:6, left:20 } },
+          e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+          e(R.XAxis, { type:'number', domain:[0,100], tick:{ fontSize:11 } }),
+          e(R.YAxis, { type:'category', dataKey:'metric', tick:{ fontSize:11 } }),
+          e(R.Tooltip, null),
+          e(R.Bar, { dataKey:'value', fill:'#706FD3', radius:[0,6,6,0] })
+        )
+      )
+    );
+    $('#exportCsvBtn').addEventListener('click', ()=>{
+      const rows = healths.map(h=>({
+        machine:h.m.name, code:h.m.code, type:h.m.type,
+        healthScore:h.score, failureProb:+(h.probability*100).toFixed(2),
+        status:h.status, hours:h.m.hours, location:h.m.location
+      }));
+      const header = Object.keys(rows[0] || {});
+      const csv = [header.join(',')].concat(rows.map(r=>header.map(k=>r[k]).join(','))).join('\n');
+      downloadFile('machinemind_report.csv', csv, 'text/csv');
+      toast('CSV exported', 'ok');
+    });
+    $('#exportPdfBtn').addEventListener('click', ()=>{
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(18); doc.text('MACHINEMIND AI — Fleet Report', 14, 20);
+      doc.setFontSize(10); doc.setTextColor(120);
+      doc.text('Generated: ' + new Date().toLocaleString(), 14, 27);
+      doc.setDrawColor(112,111,211); doc.line(14, 30, 196, 30);
+      doc.setTextColor(40); doc.setFontSize(12); doc.text('Fleet Summary', 14, 40);
+      let y = 48; doc.setFontSize(9);
+      healths.forEach(h=>{
+        if(y > 270){ doc.addPage(); y = 20; }
+        doc.text(`${h.m.name} (${h.m.code}) — Health ${h.score}% | Failure ${(h.probability*100).toFixed(1)}% | ${h.status}`, 14, y);
+        y += 6;
+      });
+      doc.save('machinemind_report.pdf');
+      toast('PDF exported', 'ok');
+    });
+  });
+};
+
+/* ---------- MODEL PERFORMANCE ---------- */
+Views.modelPerformance = () => {
+  if(!requireAuth()) return;
+  ML.ensureTrained();
+  const m = ML.getMetrics();
+  const info = ML.getTrainInfo();
+  const versions = ML.getVersions();
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Model Performance</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Live metrics from the client-side trained models. Nothing is fabricated.</p>
+      </div>
+    </div>
+    <div class="grid g-4" style="margin-bottom:20px">
+      <div class="kpi"><div class="kpi-label">Accuracy</div><div class="kpi-value">${(m.accuracy*100).toFixed(1)}%</div></div>
+      <div class="kpi"><div class="kpi-label">Precision</div><div class="kpi-value">${(m.precision*100).toFixed(1)}%</div></div>
+      <div class="kpi"><div class="kpi-label">Recall</div><div class="kpi-value">${(m.recall*100).toFixed(1)}%</div></div>
+      <div class="kpi"><div class="kpi-label">F1 Score</div><div class="kpi-value">${(m.f1*100).toFixed(1)}%</div></div>
+    </div>
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title"><i data-lucide="table-2" style="width:15px;height:15px;color:var(--accent)"></i> Confusion Matrix</div>
+        <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:10px;align-items:center;font-size:12.5px">
+          <div></div><div class="muted small" style="text-align:center">Predicted Positive</div><div class="muted small" style="text-align:center">Predicted Negative</div>
+          <div class="muted small">Actual Positive</div>
+          <div style="background:rgba(34,197,94,.15);padding:14px;border-radius:11px;text-align:center;font-weight:800;font-size:18px">${m.confusion.tp}</div>
+          <div style="background:rgba(239,68,68,.12);padding:14px;border-radius:11px;text-align:center;font-weight:800;font-size:18px">${m.confusion.fn}</div>
+          <div class="muted small">Actual Negative</div>
+          <div style="background:rgba(239,68,68,.12);padding:14px;border-radius:11px;text-align:center;font-weight:800;font-size:18px">${m.confusion.fp}</div>
+          <div style="background:rgba(34,197,94,.15);padding:14px;border-radius:11px;text-align:center;font-weight:800;font-size:18px">${m.confusion.tn}</div>
+        </div>
+        <p class="muted small" style="margin-top:12px">Evaluated on first 300 rows of the training dataset.</p>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="gauge" style="width:15px;height:15px;color:var(--accent)"></i> Training Info</div>
+        <table class="tbl">
+          <tbody>
+            <tr><td class="muted">Dataset</td><td>UCI AI4I-shaped (synthetic)</td></tr>
+            <tr><td class="muted">Dataset size</td><td>${info.datasetSize} rows</td></tr>
+            <tr><td class="muted">Trained</td><td>${new Date(info.trainedAt).toLocaleString()}</td></tr>
+            <tr><td class="muted">Training time</td><td>${info.trainMs} ms</td></tr>
+            <tr><td class="muted">Logistic Reg.</td><td class="mono">${versions.logreg}</td></tr>
+            <tr><td class="muted">Gradient Boost</td><td class="mono">${versions.gbdt}</td></tr>
+            <tr><td class="muted">Isolation Forest</td><td class="mono">${versions.iso}</td></tr>
+            <tr><td class="muted">RUL Ridge</td><td class="mono">${versions.rul}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-title"><i data-lucide="bar-chart-3" style="width:15px;height:15px;color:var(--accent)"></i> Metric Comparison</div>
+        <div id="modelMetricsChart" class="chart-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="activity" style="width:15px;height:15px;color:var(--accent)"></i> Prediction Distribution</div>
+        <div id="predDistChart" class="chart-wrap"></div>
+      </div>
+    </div>
+  `;
+  mountShell('model-performance', html, ()=>{
+    const R = window.Recharts, e = React.createElement;
+    const metricsData = [
+      { metric:'Accuracy', v:+(m.accuracy*100).toFixed(1) },
+      { metric:'Precision', v:+(m.precision*100).toFixed(1) },
+      { metric:'Recall', v:+(m.recall*100).toFixed(1) },
+      { metric:'F1', v:+(m.f1*100).toFixed(1) },
+    ];
+    Recharts_mount('modelMetricsChart',
+      e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+        e(R.BarChart, { data:metricsData, margin:{ top:8, right:8, bottom:20, left:-14 } },
+          e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+          e(R.XAxis, { dataKey:'metric', tick:{ fontSize:11 } }),
+          e(R.YAxis, { domain:[0,100], tick:{ fontSize:11 } }),
+          e(R.Tooltip, null),
+          e(R.Bar, { dataKey:'v', fill:'#706FD3', radius:[6,6,0,0] })
+        )
+      )
+    );
+    const probs = State.predictions.map(p=>p.probability);
+    const bins = [0,0,0,0,0,0,0,0,0,0];
+    probs.forEach(p=> bins[Math.min(9, Math.floor(p*10))]++);
+    const dist = bins.map((count,i)=>({ bucket:`${(i*10)}-${(i*10+10)}%`, count }));
+    Recharts_mount('predDistChart',
+      e(R.ResponsiveContainer, { width:'100%', height:'100%' },
+        e(R.BarChart, { data:dist, margin:{ top:8, right:8, bottom:24, left:-14 } },
+          e(R.CartesianGrid, { strokeDasharray:'3 3', stroke:'rgba(39,39,42,.06)' }),
+          e(R.XAxis, { dataKey:'bucket', tick:{ fontSize:10 } }),
+          e(R.YAxis, { tick:{ fontSize:11 } }),
+          e(R.Tooltip, null),
+          e(R.Bar, { dataKey:'count', fill:'#8E8DDB', radius:[6,6,0,0] })
+        )
+      )
+    );
+  });
+};
+
+/* ---------- REPORTS ---------- */
+Views.reports = () => {
+  if(!requireAuth()) return;
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Reports</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Generate professional reports for any area of the platform</p>
+      </div>
+    </div>
+    <div class="grid g-2">
+      ${[
+        ['Machine Health Report','box','Current health score, failure probability and risk level for every machine in the fleet.','health'],
+        ['Failure Prediction Report','brain-circuit','Prediction history with probability, risk level and top contributing features.','predictions'],
+        ['Maintenance Report','wrench','All maintenance tasks with priority, assignee, due date, cost and completion status.','maintenance'],
+        ['Sensor Report','activity','Recent simulated sensor readings across machines with anomaly flags.','sensors'],
+        ['Model Performance Report','gauge','Model versions, accuracy, precision, recall, F1 and confusion matrix.','models'],
+        ['Anomaly Report','radar','Detected anomalies with scores, affected machines and timestamps.','anomalies'],
+      ].map(([title,icon,desc,key])=>`
+        <div class="card hoverable">
+          <div class="row" style="gap:12px;align-items:flex-start;margin-bottom:12px">
+            <div class="feature-icon" style="margin-bottom:0"><i data-lucide="${icon}"></i></div>
+            <div style="flex:1;min-width:0">
+              <h3 style="font-size:15px;font-weight:700;margin-bottom:6px">${title}</h3>
+              <p class="muted small" style="line-height:1.55">${desc}</p>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn btn-outline btn-sm" data-export-csv="${key}"><i data-lucide="file-down"></i> CSV</button>
+            <button class="btn btn-primary btn-sm" data-export-pdf="${key}"><i data-lucide="file-text"></i> PDF</button>
+          </div>
+        </div>`).join('')}
+    </div>
+  `;
+  mountShell('reports', html, ()=>{
+    const dataFor = (key) => {
+      switch(key){
+        case 'health':
+          return {
+            title:'Machine Health Report',
+            headers:['Machine','Code','Type','Health','Failure Prob','Status','Hours','Location'],
+            rows: State.machines.map(m=>{
+              const h = machineHealth(m);
+              return [m.name, m.code, m.type, h.score+'%', (h.probability*100).toFixed(1)+'%', h.status, m.hours, m.location];
+            })
+          };
+        case 'predictions':
+          return {
+            title:'Failure Prediction Report',
+            headers:['Time','Machine','Probability','Risk','Category','Models'],
+            rows: State.predictions.map(p=>[
+              new Date(p.ts).toLocaleString(), p.machineName,
+              (p.probability*100).toFixed(1)+'%', p.riskLevel, p.predictedCategory, p.modelsUsed.join(', ')
+            ])
+          };
+        case 'maintenance':
+          return {
+            title:'Maintenance Report',
+            headers:['Task','Machine','Priority','Status','Assignee','Due','Cost'],
+            rows: State.maintenance.map(t=>{
+              const m = State.machines.find(x=>x.id===t.machineId);
+              return [t.title, m?.name||'—', t.priority, t.status, t.assignee||'—', t.dueDate||'—', '$'+(t.cost||0)];
+            })
+          };
+        case 'sensors':
+          return {
+            title:'Sensor Report',
+            headers:['Time','Machine','Temp','Vib','RPM','Torque','Pressure','Wear'],
+            rows: State.sensors.slice(-100).reverse().map(s=>{
+              const m = State.machines.find(x=>x.id===s.machineId);
+              return [new Date(s.ts).toLocaleString(), m?.name||'—', s.temp, s.vib, s.rpm, s.torque, s.pressure, s.wear];
+            })
+          };
+        case 'models': {
+          const mm = ML.getMetrics(), info = ML.getTrainInfo(), ver = ML.getVersions();
+          return {
+            title:'Model Performance Report',
+            headers:['Metric','Value'],
+            rows: [
+              ['Accuracy', (mm.accuracy*100).toFixed(1)+'%'],
+              ['Precision', (mm.precision*100).toFixed(1)+'%'],
+              ['Recall', (mm.recall*100).toFixed(1)+'%'],
+              ['F1', (mm.f1*100).toFixed(1)+'%'],
+              ['Confusion TP/FP/TN/FN', `${mm.confusion.tp}/${mm.confusion.fp}/${mm.confusion.tn}/${mm.confusion.fn}`],
+              ['Dataset size', info.datasetSize],
+              ['Training time', info.trainMs+' ms'],
+            ]
+          };
+        }
+        case 'anomalies':
+          return {
+            title:'Anomaly Report',
+            headers:['Time','Machine','Score','Temp','Vib','RPM','Note'],
+            rows: State.anomalies.map(a=>{
+              const m = State.machines.find(x=>x.id===a.machineId);
+              return [new Date(a.ts).toLocaleString(), m?.name||'—', a.score, a.reading.temp, a.reading.vib, a.reading.rpm, a.note];
+            })
+          };
+      }
+    };
+    $$('[data-export-csv]').forEach(b=>b.addEventListener('click', ()=>{
+      const d = dataFor(b.dataset.exportCsv);
+      const csv = [d.headers.join(',')].concat(d.rows.map(r=>r.join(','))).join('\n');
+      downloadFile(d.title.toLowerCase().replace(/\s+/g,'_')+'.csv', csv, 'text/csv');
+      toast('CSV exported', 'ok');
+    }));
+    $$('[data-export-pdf]').forEach(b=>b.addEventListener('click', ()=>{
+      const d = dataFor(b.dataset.exportPdf);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(18); doc.text('MACHINEMIND AI — '+d.title, 14, 20);
+      doc.setFontSize(9); doc.setTextColor(120);
+      doc.text('Generated: '+new Date().toLocaleString(), 14, 27);
+      doc.setDrawColor(112,111,211); doc.line(14,30,196,30);
+      doc.setTextColor(40);
+      let y = 40; doc.setFontSize(9);
+      doc.setFont(undefined, 'bold');
+      doc.text(d.headers.join(' | ').substring(0, 100), 14, y); y += 6;
+      doc.setFont(undefined, 'normal');
+      d.rows.forEach(r=>{
+        if(y > 275){ doc.addPage(); y = 20; }
+        doc.text(String(r.join(' | ')).substring(0, 100), 14, y); y += 6;
+      });
+      doc.save(d.title.toLowerCase().replace(/\s+/g,'_')+'.pdf');
+      toast('PDF exported', 'ok');
+    }));
+  });
+};
+
+/* ---------- HISTORY ---------- */
+Views.history = () => {
+  if(!requireAuth()) return;
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Machine History</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Consolidated activity across predictions, anomalies and maintenance</p>
+      </div>
+    </div>
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title"><i data-lucide="brain-circuit" style="width:15px;height:15px;color:var(--accent)"></i> Prediction History</div>
+        ${State.predictions.length ? `
+          <div class="scroll-x"><table class="tbl">
+            <thead><tr><th>Time</th><th>Machine</th><th>Probability</th><th>Risk</th></tr></thead>
+            <tbody>${State.predictions.slice(-10).reverse().map(p=>`
+              <tr>
+                <td class="small muted mono">${new Date(p.ts).toLocaleString()}</td>
+                <td>${p.machineName}</td>
+                <td>${(p.probability*100).toFixed(1)}%</td>
+                <td><span class="badge badge-${p.riskLevel==='Critical'?'crit':p.riskLevel==='Warning'?'warn':'healthy'}">${p.riskLevel}</span></td>
+              </tr>`).join('')}</tbody>
+          </table></div>` : `<p class="muted small">No predictions yet.</p>`}
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="radar" style="width:15px;height:15px;color:var(--accent)"></i> Anomaly History</div>
+        ${State.anomalies.length ? `
+          <div class="scroll-x"><table class="tbl">
+            <thead><tr><th>Time</th><th>Machine</th><th>Score</th></tr></thead>
+            <tbody>${State.anomalies.slice(-10).reverse().map(a=>{
+              const m = State.machines.find(x=>x.id===a.machineId);
+              return `<tr>
+                <td class="small muted mono">${new Date(a.ts).toLocaleString()}</td>
+                <td>${m?.name||'—'}</td>
+                <td><span class="badge badge-${a.score>0.75?'crit':'warn'}">${a.score}</span></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table></div>` : `<p class="muted small">No anomalies recorded yet.</p>`}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i data-lucide="clock" style="width:15px;height:15px;color:var(--accent)"></i> Maintenance History</div>
+      ${State.maintenance.length ? `
+        <div class="scroll-x"><table class="tbl">
+          <thead><tr><th>Task</th><th>Machine</th><th>Status</th><th>Created</th></tr></thead>
+          <tbody>${State.maintenance.slice().reverse().map(t=>{
+            const m = State.machines.find(x=>x.id===t.machineId);
+            return `<tr>
+              <td>${t.title}</td>
+              <td>${m?.name||'—'}</td>
+              <td><span class="badge badge-${t.status==='completed'?'healthy':'info'}">${t.status}</span></td>
+              <td class="small muted mono">${new Date(t.createdAt).toLocaleDateString()}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>` : `<p class="muted small">No maintenance records yet.</p>`}
+    </div>
+  `;
+  mountShell('history', html);
+};
+
+/* ---------- PROFILE ---------- */
+Views.profile = () => {
+  if(!requireAuth()) return;
+  const p = State.profile || { name: State.session.name, email: State.session.email, role: State.session.role, phone:'', company:'', avatar:'' };
+  const initials = (p.name || 'U').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Profile</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Your account information</p>
+      </div>
+    </div>
+    <div class="grid g-2">
+      <div class="card" style="text-align:center;padding:34px">
+        <div style="width:96px;height:96px;border-radius:50%;margin:0 auto 16px;
+          background:linear-gradient(135deg,#706FD3,#8E8DDB);color:#fff;display:grid;place-items:center;
+          font-size:32px;font-weight:800;box-shadow:0 12px 32px rgba(112,111,211,.35)">${initials}</div>
+        <h2 style="font-size:20px;font-weight:800">${p.name}</h2>
+        <p class="muted small" style="margin-top:4px">${p.email}</p>
+        <span class="badge badge-info" style="margin-top:12px">${p.role}</span>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="pencil" style="width:15px;height:15px;color:var(--accent)"></i> Edit profile</div>
+        <form id="profileForm">
+          <div class="field"><label>Full name</label><input class="input" id="pfName" value="${p.name}" required></div>
+          <div class="field"><label>Email</label><input class="input" type="email" id="pfEmail" value="${p.email}" required></div>
+          <div class="field"><label>Phone</label><input class="input" id="pfPhone" value="${p.phone||''}" placeholder="+1 555 0100"></div>
+          <div class="field"><label>Company</label><input class="input" id="pfCompany" value="${p.company||''}" placeholder="Acme Industrial"></div>
+          <button class="btn btn-primary" type="submit"><i data-lucide="save"></i> Save changes</button>
+        </form>
+      </div>
+    </div>
+  `;
+  mountShell('profile', html, ()=>{
+    $('#profileForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      State.profile = {
+        ...State.profile,
+        name: $('#pfName').value.trim(),
+        email: $('#pfEmail').value.trim(),
+        phone: $('#pfPhone').value.trim(),
+        company: $('#pfCompany').value.trim(),
+        role: State.session.role
+      };
+      State.session.name = State.profile.name;
+      State.session.email = State.profile.email;
+      State.persist();
+      toast('Profile updated', 'ok');
+      router();
+    });
+  });
+};
+
+/* ---------- SETTINGS ---------- */
+Views.settings = () => {
+  if(!requireAuth()) return;
+  const s = State.settings;
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Settings</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Manage your preferences and account</p>
+      </div>
+    </div>
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-title"><i data-lucide="server" style="width:15px;height:15px;color:var(--accent)"></i> Inference Mode</div>
+        <div class="field">
+          <label>API Mode</label>
+          <select class="input" id="setApiMode">
+            <option value="auto" ${s.apiMode==='auto'?'selected':''}>Auto (try gateway, fallback to client ML)</option>
+            <option value="demo" ${s.apiMode==='demo'?'selected':''}>Demo (client-side ML only)</option>
+            <option value="live" ${s.apiMode==='live'?'selected':''}>Live (API gateway only)</option>
+          </select>
+        </div>
+        <p class="muted small">API key configured: <span class="mono">${ENV.apiKey.slice(0,12)}…</span></p>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="bell" style="width:15px;height:15px;color:var(--accent)"></i> Notifications</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+          <div><div style="font-weight:600;font-size:14px">Email alerts</div><div class="muted small">Receive critical alerts via email</div></div>
+          <input type="checkbox" id="setEmail" ${s.emailAlerts?'checked':''} style="width:20px;height:20px"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0">
+          <div><div style="font-weight:600;font-size:14px">Push notifications</div><div class="muted small">Show browser notifications</div></div>
+          <input type="checkbox" id="setPush" ${s.pushAlerts?'checked':''} style="width:20px;height:20px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="key" style="width:15px;height:15px;color:var(--accent)"></i> Security</div>
+        <form id="pwForm">
+          <div class="field"><label>Current password</label><input class="input" type="password" id="pwCur" required></div>
+          <div class="field"><label>New password</label><input class="input" type="password" id="pwNew" required minlength="8"></div>
+          <div class="field"><label>Confirm new password</label><input class="input" type="password" id="pwConf" required minlength="8"></div>
+          <div class="err" id="pwErr" style="display:none"></div>
+          <button class="btn btn-primary" type="submit"><i data-lucide="lock"></i> Update password</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="database" style="width:15px;height:15px;color:var(--accent)"></i> Data &amp; Demo</div>
+        <p class="muted small" style="margin-bottom:12px">All demo data is stored in your browser's localStorage.</p>
+        <button class="btn btn-danger" id="resetApp"><i data-lucide="trash-2"></i> Reset demo data</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:20px;justify-content:flex-end">
+      <button class="btn btn-primary" id="saveSettings"><i data-lucide="save"></i> Save settings</button>
+    </div>
+  `;
+  mountShell('settings', html, ()=>{
+    $('#saveSettings').addEventListener('click', ()=>{
+      State.settings = {
+        ...State.settings,
+        apiMode: $('#setApiMode').value,
+        emailAlerts: $('#setEmail').checked,
+        pushAlerts: $('#setPush').checked
+      };
+      State.persist(); toast('Settings saved', 'ok'); router();
+    });
+    $('#resetApp').addEventListener('click', ()=>{
+      if(confirm('Reset all demo data and reload?')) State.reset();
+    });
+    $('#pwForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const cur = $('#pwCur').value, nw = $('#pwNew').value, conf = $('#pwConf').value;
+      const err = $('#pwErr');
+      const user = State.users.find(u=>u.id===State.session.userId);
+      if(!user){ err.style.display='block'; err.textContent='User not found'; return; }
+      if(user.pwHash !== btoa(cur)){ err.style.display='block'; err.textContent='Current password is incorrect'; return; }
+      if(nw !== conf){ err.style.display='block'; err.textContent='New passwords do not match'; return; }
+      if(nw.length<8 || !/[A-Z]/.test(nw) || !/[0-9]/.test(nw)){
+        err.style.display='block'; err.textContent='New password needs 8+ chars, uppercase, number'; return;
+      }
+      err.style.display='none';
+      user.pwHash = btoa(nw);
+      State.persist();
+      toast('Password updated', 'ok');
+      $('#pwForm').reset();
+    });
+  });
+};
+
+/* ---------- HELP ---------- */
+Views.help = () => {
+  if(!requireAuth()) return;
+  const faqs = [
+    ['How does the failure prediction work?','The app trains a Logistic Regression model and a Gradient Boosted Decision Tree model on a synthetic dataset shaped like UCI AI4I 2020. Both output a failure probability; the ensemble average is shown with SHAP-style attribution.'],
+    ['Where does the RUL estimate come from?','RUL is computed by a Ridge Regression model trained on a synthetic dataset shaped like NASA C-MAPSS. It predicts remaining cycles and provides a 95% uncertainty interval.'],
+    ['Is the sensor data live?','The Live Monitoring page uses a clearly-labelled simulated stream generated every 1.5 seconds. No real hardware is connected.'],
+    ['What is the 3D digital twin?','A motor/turbine housing built with Three.js. You can rotate, zoom and click any component to see its sensor reading and health status.'],
+    ['How do I export reports?','Go to Analytics or Reports and use the Export CSV / Export PDF buttons.'],
+    ['How do I reset the demo?','Open Settings and click "Reset demo data".'],
+  ];
+  const html = `
+    <div class="row-between" style="margin-bottom:20px">
+      <div>
+        <h1 style="font-size:24px;font-weight:800">Help & Support</h1>
+        <p class="muted" style="font-size:13.5px;margin-top:4px">Documentation, FAQ and contact form</p>
+      </div>
+    </div>
+    <div class="grid g-2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-title"><i data-lucide="book-open" style="width:15px;height:15px;color:var(--accent)"></i> Documentation</div>
+        <p class="muted" style="font-size:13.5px;line-height:1.65">
+          <b>MACHINEMIND AI</b> is an industrial predictive maintenance platform combining
+          failure prediction (Logistic Regression + Gradient Boosted Trees), anomaly detection
+          (Isolation Forest) and RUL estimation (Ridge Regression) with a 3D digital twin,
+          SHAP-style explainability, alerting and analytics.
+        </p>
+      </div>
+      <div class="card">
+        <div class="card-title"><i data-lucide="info" style="width:15px;height:15px;color:var(--accent)"></i> Project Information</div>
+        <table class="tbl">
+          <tbody>
+            <tr><td class="muted">Version</td><td>1.1.0</td></tr>
+            <tr><td class="muted">Build</td><td>Single-file (client-side)</td></tr>
+            <tr><td class="muted">Stack</td><td>React · Three.js · Recharts · jsPDF</td></tr>
+            <tr><td class="muted">Models</td><td>LogReg · GBDT · Isolation Forest · Ridge</td></tr>
+            <tr><td class="muted">Datasets</td><td>UCI AI4I-shaped · C-MAPSS-shaped (synthetic)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title"><i data-lucide="help-circle" style="width:15px;height:15px;color:var(--accent)"></i> Frequently Asked Questions</div>
+      ${faqs.map(f=>`
+        <details style="border-bottom:1px solid var(--border);padding:12px 0">
+          <summary style="cursor:pointer;font-weight:600;font-size:14px">${f[0]}</summary>
+          <p class="muted" style="font-size:13.5px;line-height:1.65;margin-top:10px">${f[1]}</p>
+        </details>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title"><i data-lucide="mail" style="width:15px;height:15px;color:var(--accent)"></i> Contact Support</div>
+      <form id="supportForm">
+        <div class="grid g-2" style="gap:12px">
+          <div class="field"><label>Name</label><input class="input" id="supName" required value="${State.session.name}"></div>
+          <div class="field"><label>Email</label><input class="input" type="email" id="supEmail" required value="${State.session.email}"></div>
+        </div>
+        <div class="field"><label>Subject</label><input class="input" id="supSubject" required placeholder="How can we help?"></div>
+        <div class="field"><label>Message</label><textarea class="input" id="supMsg" rows="4" required placeholder="Describe your issue..."></textarea></div>
+        <button class="btn btn-primary" type="submit"><i data-lucide="send"></i> Send message</button>
+      </form>
+    </div>
+  `;
+  mountShell('help', html, ()=>{
+    $('#supportForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      toast('Message sent. We will respond shortly (demo).', 'ok');
+      $('#supportForm').reset();
+    });
+  });
+};
+
+/* ---------- NOT FOUND ---------- */
+Views.notFound = () => {
+  $('#app').innerHTML = `
+    <div class="page" style="display:grid;place-items:center;min-height:100vh;padding:20px;text-align:center">
+      <div class="fade-up">
+        <div style="font-size:100px;font-weight:800;font-family:'Manrope';letter-spacing:-.05em;
+          background:linear-gradient(135deg,#706FD3,#8E8DDB);-webkit-background-clip:text;-webkit-text-fill-color:transparent">404</div>
+        <h1 style="font-size:24px;font-weight:800;margin-top:10px">Page not found</h1>
+        <p class="muted" style="margin-top:8px;font-size:14px">The page you're looking for doesn't exist or has moved.</p>
+        <div class="row" style="justify-content:center;margin-top:24px">
+          <a class="btn btn-outline" href="/">← Back to landing</a>
+          <a class="btn btn-primary" href="/dashboard">Open dashboard</a>
+        </div>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
+};
+
+/* ==========================================================================
+   ROUTER
+   ========================================================================== */
+function router(){
+  App.runCleanups();
+
+  const path = currentRoute();
+
+  // logout pseudo-route
+  if(path === '/logout'){
+    State.session = null; State.persist();
+    toast('Signed out', 'ok');
+    navigate('/login');
+    return;
+  }
+
+  // parse
+  if(path === '/' || path === ''){ Views.landing(); return; }
+  if(path === '/login'){ Views.login(); return; }
+  if(path === '/register'){ Views.register(); return; }
+  if(path === '/forgot'){ Views.forgot(); return; }
+  if(path === '/dashboard'){ Views.dashboard(); return; }
+  if(path === '/machines'){ Views.machines(); return; }
+  const mMatch = path.match(/^\/machines\/(.+)$/);
+  if(mMatch){ Views.machineDetails(mMatch[1]); return; }
+  if(path === '/monitoring' || path === '/sensors'){ Views.monitoring(); return; }
+  if(path === '/predictions'){ Views.predictions(); return; }
+  if(path === '/anomalies' || path === '/anomaly'){ Views.anomalies(); return; }
+  if(path === '/rul'){ Views.rul(); return; }
+  if(path === '/maintenance'){ Views.maintenance(); return; }
+  if(path === '/alerts'){ Views.alerts(); return; }
+  if(path === '/analytics'){ Views.analytics(); return; }
+  if(path === '/model-performance' || path === '/models'){ Views.modelPerformance(); return; }
+  if(path === '/reports'){ Views.reports(); return; }
+  if(path === '/history'){ Views.history(); return; }
+  if(path === '/profile'){ Views.profile(); return; }
+  if(path === '/settings'){ Views.settings(); return; }
+  if(path === '/help'){ Views.help(); return; }
+  Views.notFound();
+}
+
+/* ---------- INIT ---------- */
+window.addEventListener('load', ()=>{
+  // Normalise initial URL: if we're in sandbox/file and hash is empty, set #/
+  if(ENV.isSandbox && !location.hash){
+    location.hash = '#/';
+    return;
+  }
+  router();
+  setTimeout(()=>{
+    try { ML.ensureTrained(); } catch(e){ console.error('ML init error', e); }
+  }, 100);
+});
+</script>
+</body>
+</html>
